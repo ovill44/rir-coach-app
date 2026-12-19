@@ -1,0 +1,2000 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>RIR 코치</title>
+<meta name="theme-color" content="#121315">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="RIR 코치">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;700&display=swap">
+<style>
+/* Layout: one-column phone app — sticky status header, cards per exercise, fixed bottom tab bar. Dark-first like a gym-floor screen. */
+:root{
+  --bg:#121315; --surface:#1b1c1f; --surface-2:#24252a; --line:#2e3036;
+  --fg:#ecebe7; --muted:#9b9aa3; --accent:#f2a03d; --accent-ink:#1d1306;
+  --good:#5cc48b; --warn:#e3c04f; --bad:#ea6c5d; --good-ink:#0b1a11;
+  --sans:"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  color-scheme:dark;
+}
+@media (prefers-color-scheme: light){:root:not([data-theme="dark"]){
+  --bg:#f2f2f4; --surface:#ffffff; --surface-2:#ececf0; --line:#dcdce2;
+  --fg:#17171a; --muted:#61606a; --accent:#9a5208; --accent-ink:#ffffff;
+  --good:#17703f; --warn:#7a5f00; --bad:#c23d2e; --good-ink:#ffffff; color-scheme:light}}
+:root[data-theme="light"]{
+  --bg:#f2f2f4; --surface:#ffffff; --surface-2:#ececf0; --line:#dcdce2;
+  --fg:#17171a; --muted:#61606a; --accent:#9a5208; --accent-ink:#ffffff;
+  --good:#17703f; --warn:#7a5f00; --bad:#c23d2e; --good-ink:#ffffff; color-scheme:light}
+*{box-sizing:border-box}
+html,body{background:var(--bg);color:var(--fg)}
+body{font-family:var(--sans);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:560px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 calc(96px + env(safe-area-inset-bottom,0px))}
+fieldset{border:0;margin:0;padding:0;min-width:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);padding-block:14px 12px;border-bottom:1px solid var(--line);display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ttl{display:flex;align-items:baseline;gap:4px 10px;flex-wrap:wrap;min-width:0}
+.ttl .sub{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.ttl .sub:empty{display:none}
+h1{font-size:22px;margin:0;text-wrap:balance;font-weight:700}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;padding:3px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.chip.accent{border-color:var(--accent);color:var(--accent)}
+.chip.deload{border-color:var(--good);color:var(--good)}
+.status{font-size:12px;color:var(--muted);white-space:nowrap}
+
+
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.between{justify-content:space-between}
+.seg{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;min-height:44px;padding:0 14px;border-radius:7px;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface-2);color:var(--fg);font-weight:500}
+.linkbtn{border:0;background:none;color:var(--accent);font-size:14px;min-height:44px;padding:0 6px}
+input::placeholder{color:var(--muted);opacity:1}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-size:14px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.danger{color:var(--bad)}
+.btn.block{width:100%;padding:14px}
+.section{margin-top:18px;display:grid;gap:12px}
+.label{font-size:13px;color:var(--muted)}
+
+/* exercise card */
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px;min-width:0}
+.card :is(h3,.exname){margin:0;font-size:16px;font-weight:700;min-width:0;overflow-wrap:anywhere}
+.note{font-size:13px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.tag{flex:none;font-size:12px;font-weight:700;padding:1px 7px;border-radius:5px;background:var(--surface-2);color:var(--muted)}
+.tag.up,.tag.deload{color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--surface))}
+.tag.down{color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,var(--surface))}
+.tag.hold{color:var(--warn);background:color-mix(in srgb,var(--warn) 12%,var(--surface))}
+.sets{display:grid;gap:6px}
+.sethead,.setrow{display:grid;grid-template-columns:22px 1fr 1fr 48px 52px;gap:6px;align-items:center}
+.setrow select.rir{-webkit-appearance:none;appearance:none;width:100%;min-width:0;height:44px;border:1px dashed var(--line);border-radius:8px;background:transparent;color:var(--muted);font-family:var(--mono);font-size:15px;text-align:center;text-align-last:center;padding:0}
+.setrow select.rir.diff{border-color:var(--accent);background:var(--bg);color:var(--fg);font-weight:600}
+.sethead{font-size:12px;color:var(--muted);letter-spacing:.04em}
+.sethead span{text-align:center}
+.setrow input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--fg);height:44px;padding:0 4px;text-align:center;font-family:var(--mono);font-size:15px}
+.setrow .i{font-family:var(--mono);font-size:13px;color:var(--muted);text-align:center}
+.check{height:44px;border-radius:9px;border:1px solid var(--line);background:var(--bg);color:var(--muted);font-size:18px;line-height:1}
+.setrow input[aria-invalid="true"]{border-color:var(--bad);border-width:2px}
+.setrow.done input{border-color:transparent;background:var(--surface-2)}
+.setrow.warm .i{font-size:12px}
+.setrow.warm input{font-size:13px;padding-block:7px}
+.setrow.done .check{background:var(--good);border-color:var(--good);color:var(--good-ink)}
+/* "now": the next unchecked set leads the workout screen */
+.card.now{border-color:var(--accent)}
+.setrow.now .i{color:var(--fg);font-weight:700;font-size:15px}
+.setrow.now input{border-color:var(--accent)}
+.setrow.now .check{border:2px solid var(--accent);color:var(--fg);background:var(--surface)}
+.setrow input[aria-invalid="true"],.setrow.done input[aria-invalid="true"],.setrow.now input[aria-invalid="true"]{border-color:var(--bad)}
+.card.closed{gap:6px;padding-block:12px}
+.card.closed h3{font-size:15px}
+.closed .sum{margin:0;font-family:var(--mono);font-size:14px;color:var(--muted);overflow-wrap:anywhere}
+.chip.ok{border-color:var(--good);color:var(--good)}
+.cardact{display:flex;align-items:center;gap:8px}
+.linkbtn.sm{min-height:44px;padding-inline:8px}
+details.addex{border:1px dashed var(--line);border-radius:14px;padding:0 14px}
+details.addex summary{min-height:48px;display:flex;align-items:center;color:var(--muted);font-size:14px;cursor:pointer;list-style:none}
+details.addex summary::-webkit-details-marker{display:none}
+details.addex[open]{padding-bottom:14px}
+details.addex .row{flex-wrap:nowrap}
+.restNext{font-size:14px;color:var(--fg);overflow-wrap:anywhere}
+.restNext b{font-weight:700}
+.feel{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;border-top:1px dashed var(--line);padding-top:10px}
+
+/* program editor */
+.tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.tabs button{border:1px solid var(--line);background:var(--surface);border-radius:999px;min-height:44px;padding:0 4px;font-size:14px;white-space:nowrap}
+.tabs button[aria-selected="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.tabs small{color:var(--muted);font-weight:400;margin-left:4px}
+.ed{display:grid;gap:8px}
+.ed input{width:100%;min-width:0;background:var(--bg);border:1px solid var(--line);border-radius:8px;color:var(--fg);min-height:44px;padding:0 10px;font:inherit}
+.ed .grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ed .grid label{display:grid;gap:3px;font-size:12px;color:var(--muted)}
+.ed .grid input{text-align:center;font-family:var(--mono);height:44px;padding:0 4px}
+.ed .edact{display:flex;gap:6px;align-items:center}
+.ed .edact .icon:last-child{margin-left:auto}
+.icon{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:8px;min-width:44px;height:44px;padding:0 8px;color:var(--muted)}
+.icon.armed{background:var(--bad);border-color:var(--bad);color:var(--surface);font-size:13px;font-weight:700}
+details.algo{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+details.algo summary{font-weight:700;cursor:pointer;min-height:44px;display:flex;align-items:center}
+details.algo ul{padding-left:18px;margin:8px 0 0;color:var(--muted);font-size:14px;display:grid;gap:6px}
+details.algo b{color:var(--fg);font-weight:500}
+
+/* history */
+.hist{display:grid;gap:8px}
+.hrow{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:4px;min-width:0}
+.hrow .l{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.hrow .l b{color:var(--fg);font-weight:500}
+.chart{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px;display:grid;gap:8px}
+.chart select{background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:7px 8px;font:inherit;max-width:100%}
+.chart svg{width:100%;height:auto;display:block}
+.empty{color:var(--muted);text-align:center;padding:28px 12px;border:1px dashed var(--line);border-radius:14px}
+
+nav.bar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--surface);border-top:1px solid var(--line);padding:6px max(16px,env(safe-area-inset-right,0px)) calc(6px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+nav.bar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+nav.bar button{border:0;background:none;min-height:48px;padding:0 4px;border-radius:10px;font-size:14px;color:var(--muted)}
+nav.bar button[aria-current="page"]{color:var(--accent);font-weight:700;background:var(--surface-2)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:7;background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;max-width:calc(100% - 32px)}
+/* superset */
+.ssgroup{display:grid;gap:8px;padding-left:12px;border-left:3px solid var(--accent)}
+.sslabel{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:.02em}
+.sslink{border:1px dashed var(--line);background:none;border-radius:10px;min-height:44px;padding:0 12px;font-size:14px;color:var(--muted);justify-self:center}
+.sslink.on{border-style:solid;border-color:var(--accent);color:var(--accent)}
+.card.linked{border-left:3px solid var(--accent)}
+
+/* rest timer */
+.rest{position:fixed;left:0;right:0;bottom:calc(58px + env(safe-area-inset-bottom,0px));z-index:6;padding-block:0 8px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.rest .box{max-width:560px;margin:0 auto;background:var(--surface-2);border:1px solid var(--accent);border-radius:14px;padding:10px 14px;display:grid;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.rest .top{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.restTime{font-size:30px;font-weight:600;line-height:1.1;color:var(--accent)}
+.rest .btn{min-height:44px;padding:0 12px;font-size:14px}
+.restTrack{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.restTrack div{height:100%;background:var(--accent);width:100%}
+body.resting .wrap{padding-bottom:calc(200px + env(safe-area-inset-bottom,0px))}
+body.resting .toast{bottom:calc(170px + env(safe-area-inset-bottom,0px))}
+
+/* calendar */
+.cal{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:10px}
+.calhead{display:flex;justify-content:space-between;align-items:center}
+.calhead b{font-size:20px;font-family:var(--mono);font-weight:600}
+.calgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.calgrid .wd{font-size:12px;color:var(--muted);padding:2px 0 6px}
+.calgrid button{border:0;background:none;padding:4px 0 6px;border-radius:10px;display:grid;justify-items:center;gap:3px;color:var(--muted);font-family:var(--mono);font-size:15px}
+.calgrid button .n{width:32px;height:32px;display:grid;place-items:center;border-radius:50%}
+.calgrid button .d{width:6px;height:6px;border-radius:50%;background:transparent}
+.calgrid button.has{color:var(--fg);font-weight:600}
+.calgrid button.has .d{background:var(--accent)}
+.calgrid button.dl .d{background:var(--good)}
+.calgrid button.rs .d{background:var(--muted)}
+.calgrid button.start .n{box-shadow:inset 0 0 0 1.5px var(--accent)}
+.calgrid button.today .n{background:var(--surface-2)}
+.calgrid button.sel .n{background:var(--accent);color:var(--accent-ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.bprog{display:grid;grid-template-columns:repeat(28,1fr);gap:2px}
+.bprog i{height:6px;border-radius:2px;background:var(--line)}
+.bprog i.c{background:var(--accent)} .bprog i.c.dl{background:var(--good)}
+a.linkbtn{text-decoration:none}
+.bprog i.r{height:3px;align-self:center;background:var(--surface-2)} .bprog i.r.c{background:var(--muted)}
+.bprog{align-items:center}
+
+/* condition check */
+.condscreen{display:grid;gap:28px;padding-block:12px 8px;min-height:calc(100vh - 230px);align-content:space-between}
+.condback{justify-self:start}
+.condq{text-align:center;display:grid;gap:6px}
+.condq h2{margin:0;font-size:24px;text-wrap:balance}
+.condq p{margin:0}
+.condpick{display:grid;justify-items:center;gap:10px;text-align:center}
+.condscore{font-size:18px;padding:6px 16px}
+.condlabel{font-size:20px}
+.condticks{display:grid;grid-template-columns:repeat(3,1fr);width:100%;gap:8px}
+.condticks button{border:1px solid var(--line);background:var(--surface);border-radius:12px;min-height:64px;font-size:18px;font-weight:600;color:var(--muted)}
+.condticks button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:600}
+
+/* home */
+.hero{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
+.hero h2{margin:0;font-size:24px;font-weight:700;text-wrap:balance}
+.hero .exlist{margin:0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px;color:var(--muted)}
+.hero .exlist li{display:flex;justify-content:space-between;gap:10px}
+.hero .exlist li span:first-child{color:var(--fg);min-width:0;overflow-wrap:anywhere}
+.hero .restmsg{color:var(--muted);text-align:center;font-size:15px;padding:6px 0}
+.hint{margin:0;font-size:14px;color:var(--muted);background:var(--surface-2);border-radius:10px;padding:10px 12px}
+.hint b{color:var(--fg);font-weight:600}
+/* per-card overflow: rare set/warm-up edits and "remove today" live behind one tap */
+details.more{border-top:1px dashed var(--line);margin-top:2px}
+details.more summary{min-height:44px;display:flex;align-items:center;font-size:14px;color:var(--muted);cursor:pointer;list-style:none}
+details.more summary::-webkit-details-marker{display:none}
+details.more summary::after{content:"";width:7px;height:7px;margin-left:8px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:translateY(-2px) rotate(45deg)}
+details.more[open] summary::after{transform:translateY(2px) rotate(-135deg)}
+details.more .row{padding-bottom:4px}
+details.more .btn{min-height:44px;padding:0 14px}
+details.more .btn.danger{margin-left:auto}
+/* one armed (tap-again-to-delete) style everywhere */
+.armed,.btn.armed,.linkbtn.armed{background:var(--bad);border-color:var(--bad);color:var(--surface);border-radius:999px;font-weight:700;padding:0 14px}
+.linkbtn.danger:not(.armed){color:var(--bad)}
+/* toast with an undo action */
+.toast{display:flex;align-items:center;gap:12px}
+.toast .tbtn{border:0;background:none;color:inherit;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;min-height:36px;padding:0 4px;white-space:nowrap}
+/* now-row steppers: change weight and reps without the keyboard */
+.stepper{display:grid;grid-template-columns:22px 1fr 1fr 48px 52px;gap:6px;align-items:center;margin-top:-2px}
+.stepper .pair{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.stepper button{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:8px;font-family:var(--mono);font-size:14px;color:var(--fg);padding:0}
+.hero .exlist .sug{color:var(--fg);font-family:var(--mono);white-space:nowrap}
+.settings{display:grid;gap:10px}
+.settings h2{margin:6px 0 0;font-size:15px;color:var(--muted);font-weight:500}
+/* finish: confirm before saving */
+.confirm{border:1px solid var(--accent);background:var(--surface);border-radius:14px;padding:14px;display:grid;gap:10px}
+.confirm p{margin:0}
+.saveerr{margin:0 0 10px;padding:10px 12px;border:1px solid var(--bad);border-radius:12px;color:var(--bad);background:var(--surface)}
+.confirm .row{flex-wrap:nowrap}
+.confirm .btn{flex:1;min-height:48px}
+/* session complete */
+.donecard{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px 18px;display:grid;gap:16px}
+.donecard h2{margin:0;font-size:26px;text-wrap:balance}
+.donecard .recap{margin:0;font-size:16px;line-height:1.6}
+.donecard .recap .num{font-family:var(--sans);font-weight:700}
+.donecard h3{margin:0 0 6px;font-size:14px;color:var(--muted);font-weight:500}
+.donecard ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.donecard li{display:flex;justify-content:space-between;gap:12px;font-size:15px}
+.donecard li span:first-child{min-width:0;overflow-wrap:anywhere}
+.donecard li .num{color:var(--good);font-weight:600;white-space:nowrap}
+@media (prefers-reduced-motion:no-preference){.donecard{animation:rise .5s cubic-bezier(.16,1,.3,1)}@keyframes rise{from{opacity:.4;transform:translateY(10px)}}}
+.banner{border:1px solid var(--good);color:var(--good);border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500}
+.pbar{height:30px;border-radius:999px;background:var(--surface-2);overflow:hidden;position:relative}
+.pbar div{height:100%;background:var(--accent);border-radius:999px}
+.pbar span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--mono);font-weight:600;font-size:14px}
+.weektiles{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.tile{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 0;text-align:center;display:grid;gap:1px}
+.tile small{font-size:12px;color:var(--muted)}
+.tile b{font-family:var(--mono);font-size:19px;font-weight:600}
+.tile.rt b{font-family:var(--sans);font-size:13px;font-weight:500;padding-block:5px}
+.tile.done{background:var(--surface-2);border-color:transparent}
+.tile.done b,.tile.done small{color:var(--muted)}
+.tile.on{background:var(--accent);border-color:var(--accent)}
+.tile.on b,.tile.on small{color:var(--accent-ink)}
+.h2row{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.h2row b{font-size:18px}
+.vol{gap:8px}
+.volgrid{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;font-size:14px}
+.volgrid .num{min-width:2.5em;text-align:right}
+.vbar{height:10px;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.vbar div{height:100%;background:var(--accent);border-radius:999px}
+.ed .mus{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.ed .mus select{min-height:44px;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:0 8px;font:inherit;font-size:13px}
+.goal input[type=range]{width:100%;height:44px;accent-color:var(--accent);margin:0}
+.picks{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+details.addex{min-width:0}
+.mchips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.mchips button{flex:none;min-height:40px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:0 12px;font-size:13px;color:var(--muted)}
+.mchips button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);font-weight:700}
+.picks button{min-height:44px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:0 14px;font-size:14px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.navcard{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font-weight:500}
+@media (prefers-reduced-motion:no-preference){.setrow,.check{transition:background .15s,border-color .15s}.restTrack div{transition:width .25s linear}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="ttl">
+      <h1 id="hdrTitle">오늘의 운동</h1>
+      <span class="sub" id="hdrEyebrow"></span>
+    </div>
+    <div class="status" id="status">불러오는 중…</div>
+  </header>
+  <fieldset id="main" disabled></fieldset>
+</div>
+<nav class="bar" aria-label="화면">
+  <div class="in">
+    <button data-act="view" data-v="home" aria-current="page">홈</button>
+    <button data-act="view" data-v="today">운동</button>
+    <button data-act="view" data-v="program">루틴</button>
+    <button data-act="view" data-v="history">기록</button>
+  </div>
+</nav>
+<div class="rest" id="rest" hidden>
+  <div class="box" role="timer" aria-label="휴식 타이머">
+    <div class="top">
+      <div><div class="label" id="restLabel">휴식</div><div class="num restTime" id="restTime">1:00</div></div>
+      <div class="row"><button class="btn" data-act="restminus">−15초</button><button class="btn" data-act="restplus">+30초</button><button class="btn" data-act="restskip">건너뛰기</button></div>
+    </div>
+    <div class="restNext" id="restNext" hidden></div>
+    <div class="restTrack"><div id="restBar"></div></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(() => {
+/* ---------- constants ---------- */
+const WEEKS = [
+  {rir:3, name:'1주차', sub:'RIR 3'},
+  {rir:2, name:'2주차', sub:'RIR 2'},
+  {rir:1, name:'3주차', sub:'RIR 1'},
+  {rir:4, name:'4주차', sub:'디로드', deload:true},
+];
+const DAYS = 5, SLOTS = 7, CYCLE = WEEKS.length * SLOTS;   // a week = Day1–5 + 2 rest days
+const mod = (a, n) => ((a % n) + n) % n;
+const LS_KEY = 'rir-coach-v1';
+const rid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+const ex = (name, repMin, repMax, sets, inc) => ({id: rid(), name, repMin, repMax, sets, inc, ss: false});
+const defaultProgram = () => ({
+  offset: 0, restSec: 60, cycleVer: 2,   // blockStart is set on first load (migrateCycle)
+  days: [
+    [ex('스미스 머신 벤치 프레스', 6, 10, 3, 2.5),
+     ex('(벤치) 체스트 서포티드 덤벨 로우', 8, 12, 3, 2),
+     ex('리닝 덤벨 레터럴 레이즈', 12, 20, 3, 1),
+     ex('스미스 머신 스쿼트', 6, 10, 3, 2.5),
+     ex('루마니안 데드리프트', 8, 12, 3, 2.5)],
+    [], [], [], []
+  ]
+});
+
+/* ---------- state ---------- */
+let program = defaultProgram();
+let sessions = [];          // newest first
+let rests = [];             // rest logs, newest first: kind 'scheduled' (rest slot done) | 'extra' (skipped a workout day)
+let draft = null;
+let view = 'home';
+let pendingRest = false;
+let progDay = 0;
+let chartKey = null;
+let pendingDelete = null;
+let calMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+let selDate = null;
+let rest = null, restTick = null, audioCtx = null, wakeLock = null;
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const keyOf = n => String(n).replace(/\s+/g, '').toLowerCase();
+const r05 = w => Math.round(w * 2) / 2;
+// Nearest multiple of step, ties round up (57.5 → 60 at 5kg).
+const snap = (w, step) => { step = +step > 0 ? +step : 2.5; return +(Math.round(w / step + 1e-9) * step).toFixed(2); };
+// Recommended weights are multiples of 5kg (user's rule, 2026-11-17), except light-step lifts whose 증량 단위 is under 2.5kg
+// (dumbbell raises, curls set to 1kg or 2kg): those keep their own unit. Up/down moves at least one unit from the snapped weight,
+// so rounding can never undo a progression; a 증량 단위 of 2.5kg or more rounds up to a multiple of 5 (7.5 → 10).
+const W_UNIT = 5;
+const isLight = inc => +inc > 0 && +inc < 2.5;
+const wUnit = inc => isLight(inc) ? +inc : W_UNIT;
+const wSnap = (w, inc) => snap(w, wUnit(inc));
+const wStep = inc => isLight(inc) ? +inc : Math.max(W_UNIT, Math.ceil((+inc || 0) / W_UNIT - 1e-9) * W_UNIT);
+const wFloor = (w, from, inc) => from > 0 ? Math.max(wUnit(inc), w) : Math.max(0, w);   // a loaded lift never drops to 0kg
+const fmtW = w => (w == null || w === '' || isNaN(w)) ? '' : String(+(+w).toFixed(2));
+const e1rm = s => s.w > 0 && s.r > 0 ? s.w * (1 + (s.r + (s.rir || 0)) / 30) : 0;
+const daySig = d => JSON.stringify([program.strength ?? program.goal, ...(program.days[d] || []).map(e => [e.name, e.repMin, e.repMax, e.sets, e.inc, !!e.ss, e.warm || 0])]);
+const gOf = (e, i) => e.group ?? ('i' + i);
+const dkey = ts => { const d = new Date(ts); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const sTime = s => s.startedAt || s.ts;
+// A session's block starts (week − 1) Mondays before it, so blocks follow the same calendar as position().
+function blocks(){
+  const out = [];
+  for (const s of sessions.slice().reverse()){
+    const k = dkey(addDays(monday(s.ts), -((s.week || 1) - 1) * 7)), last = out[out.length - 1];
+    if (last && last.k === k) last.list.push(s); else out.push({k, start: s, list: [s]});
+  }
+  return out;
+}
+function gcalUrl(s){
+  const f = t => new Date(t).toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+  const end = s.ts, start = s.startedAt && s.startedAt < end ? s.startedAt : end - 3600000;
+  const details = s.exercises.filter(e => e.sets.length).map(e => `${e.name}: ${e.sets.map(t => `${fmtW(t.w)}kg×${t.r}`).join(', ')}`).join('\n');
+  return 'https://calendar.google.com/calendar/render?action=TEMPLATE'
+    + '&text=' + encodeURIComponent(`운동 ${s.week}주차 Day ${s.day}${s.deload ? ' (디로드)' : ''}`)
+    + '&dates=' + f(start) + '/' + f(end) + '&details=' + encodeURIComponent(details);
+}
+function toast(msg, undo){
+  const t = $('#toast'); t.textContent = '';
+  const sp = document.createElement('span'); sp.textContent = msg; t.append(sp);
+  toast._undo = undo || null;
+  if (undo){ const b = document.createElement('button'); b.className = 'tbtn'; b.dataset.act = 'undo'; b.textContent = '되돌리기'; t.append(b); }
+  t.hidden = false; clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.hidden = true; toast._undo = null; }, undo ? 5000 : 2600);
+}
+// tap-again-to-delete: arm for 4 s, then quietly disarm
+function arm(key, redraw){
+  pendingDelete = key; clearTimeout(arm._t); redraw();
+  arm._t = setTimeout(() => { if (pendingDelete === key){ pendingDelete = null; redraw(); } }, 4000);
+}
+
+// Week and day follow the calendar: Mon–Fri are workout days, Sat–Sun rest.
+// The week number counts calendar weeks since program.blockStart (a Monday).
+// Today's Day is the first Day not yet done this week, so a skipped day moves to the next day.
+const monday = ts => { const d = new Date(ts); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - mod(d.getDay() - 1, 7)); return d; };
+const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
+function position(){
+  const now = Date.now(), wkey = dkey(monday(now)), today = dkey(now);
+  const week = mod(Math.round((monday(now) - monday(program.blockStart ? program.blockStart + 'T00:00' : now)) / (7 * 864e5)), WEEKS.length) + 1;
+  const wd = mod(new Date(now).getDay() - 1, 7);           // Mon = 0 … Sun = 6
+  const done = new Set(sessions.filter(s => dkey(monday(s.ts)) === wkey).map(s => s.day));
+  const pickRaw = program.dayPick && program.dayPick.date === today ? program.dayPick.day : null;
+  const picked = pickRaw && !done.has(pickRaw) ? pickRaw : null;
+  const next = [1, 2, 3, 4, 5].find(d => !done.has(d));
+  // one workout per calendar day: once today's session is saved, today is over unless another Day is picked by hand
+  const doneToday = sessions.some(s => dkey(s.ts) === today);
+  const day = picked || (wd < DAYS && !doneToday ? next ?? null : null);
+  const slot = day ? day - 1 : Math.max(wd, DAYS);
+  return {week, day, slot, wd, rest: !day, doneToday: doneToday && !picked, done, weekDone: !next, key: day ? `${wkey}-${day}` : null};
+}
+// The next workout after today, by the calendar: "내일 1주차 Day 2", "월요일 2주차 Day 1"
+function nextWorkout(){
+  const p = position(), t0 = new Date(); t0.setHours(0, 0, 0, 0);
+  let d = addDays(t0, 1);
+  while (mod(d.getDay() - 1, 7) >= DAYS) d = addDays(d, 1);
+  const left = [1, 2, 3, 4, 5].find(x => !p.done.has(x));
+  let week = p.week, day = 1;
+  if (dkey(monday(d)) === dkey(monday(t0))){
+    if (left) day = left; else { d = addDays(monday(t0), 7); week = p.week % WEEKS.length + 1; }
+  } else week = p.week % WEEKS.length + 1;
+  const diff = Math.round((d - t0) / 864e5);
+  const when = diff === 1 ? '내일' : d.toLocaleDateString('ko-KR', {weekday: 'long'});
+  return `${when} ${WEEKS[week - 1].name} Day ${day}`;
+}
+function blockProgress(){
+  const p = position(), start = addDays(monday(Date.now()), -(p.week - 1) * 7);
+  const wkOf = ts => Math.round((monday(ts) - start) / (7 * 864e5));
+  const done = new Set(sessions.filter(s => s.ts >= +start).map(s => `${wkOf(s.ts)}-${s.day - 1}`));
+  const nowSlot = (p.week - 1) * SLOTS + p.wd;
+  const filled = Array.from({length: CYCLE}, (_, i) => i % SLOTS < DAYS ? done.has(`${Math.floor(i / SLOTS)}-${i % SLOTS}`) : i < nowSlot);
+  return {filled, workouts: done.size, pct: Math.round(filled.filter(Boolean).length / CYCLE * 100)};
+}
+function setPosition(week, day){
+  program.blockStart = dkey(addDays(monday(Date.now()), -(week - 1) * 7));
+  program.dayPick = day ? {date: dkey(Date.now()), day} : null;
+  store.saveProgram();
+}
+function migrateCycle(){
+  if (program.blockStart) return;
+  // older versions counted saved workouts and rest days; keep the week the user was on
+  const slotsDone = sessions.length + rests.filter(r => r.kind === 'scheduled').length;
+  const idx = program.cycleVer === 2 ? mod(slotsDone + (program.offset || 0), CYCLE)
+    : (old => Math.floor(old / 5) * SLOTS + old % 5)(mod(sessions.length + (program.offset || 0), 20));
+  program.blockStart = dkey(addDays(monday(Date.now()), -Math.floor(idx / SLOTS) * 7));
+  delete program.offset; program.cycleVer = 3; store.saveProgram();
+}
+const slotLabel = s => s < DAYS ? `Day ${s + 1}` : '휴식';
+
+/* ---------- muscles: weekly sets per body part (display only) ---------- */
+// Fractional counting: a set counts 1 for each primary mover and ½ for each secondary one.
+const MUSCLES = ['가슴', '등', '어깨 앞', '어깨 옆', '어깨 뒤', '이두', '삼두', '대퇴사두', '햄스트링', '둔근', '종아리', '복근'];
+// First match wins, so specific names come before general ones (레그 컬 before 컬, 로우 before 벤치).
+const MUSCLE_RULES = [
+  [/레그\s*컬|라잉\s*컬|시티드\s*컬|노르딕/, ['햄스트링'], []],
+  [/레그\s*익스텐션/, ['대퇴사두'], []],
+  [/레그\s*프레스|스쿼트|런지|스플릿|스텝\s*업|펜듈럼/, ['대퇴사두'], ['둔근']],
+  [/루마니안|rdl|스티프|굿\s*모닝/i, ['햄스트링', '둔근'], []],
+  [/백\s*익스텐션|하이퍼\s*익스텐션/, ['둔근', '햄스트링'], ['등']],
+  [/데드\s*리프트/, ['둔근', '햄스트링'], ['등']],
+  [/글루트\s*킥|동키\s*킥|어브덕/, ['둔근'], []],
+  [/힙\s*쓰러스트|힙\s*스러스트|브릿지|글루트/, ['둔근'], ['햄스트링']],
+  [/카프|종아리/, ['종아리'], []],
+  [/페이스\s*풀|리어|리버스\s*플라이/, ['어깨 뒤'], []],
+  [/레터럴|사이드\s*레이즈|업라이트/, ['어깨 옆'], []],
+  [/프론트\s*레이즈/, ['어깨 앞'], []],
+  [/숄더\s*프레스|오버\s*헤드\s*프레스|밀리터리|ohp|아놀드/i, ['어깨 앞'], ['삼두', '어깨 옆']],
+  [/풀\s*다운|풀\s*업|턱걸이|친\s*업/, ['등'], ['이두']],
+  [/슈러그/, ['등'], []],
+  [/로우|풀\s*오버/, ['등'], ['이두', '어깨 뒤']],
+  [/클로즈\s*그립/, ['삼두'], ['가슴', '어깨 앞']],
+  [/딥스/, ['가슴', '삼두'], ['어깨 앞']],
+  [/푸시\s*다운|푸쉬\s*다운|트라이셉|삼두|스컬|킥\s*백|익스텐션/, ['삼두'], []],
+  [/컬|이두|바이셉/, ['이두'], []],
+  [/크런치|레그\s*레이즈|플랭크|싯\s*업|복근|롤\s*아웃/, ['복근'], []],
+  [/플라이|펙\s*덱|크로스\s*오버/, ['가슴'], ['어깨 앞'], 'single'],   // secondary counts for volume, but it is a single-joint move
+  [/벤치|체스트\s*프레스|푸시\s*업|푸쉬\s*업|팔굽혀|프레스/, ['가슴'], ['삼두', '어깨 앞']],
+];
+const ruleOf = name => MUSCLE_RULES.find(([re]) => re.test(name));
+function musclesOf(name){
+  const own = program.days.flat().find(e => e.muscle && keyOf(e.name) === keyOf(name));
+  if (own) return {p: [own.muscle], s: []};
+  const r = ruleOf(name);
+  return r ? {p: r[1], s: r[2]} : null;
+}
+function weekVolume(now = Date.now()){
+  const wkey = dkey(monday(now)), vol = Object.fromEntries(MUSCLES.map(m => [m, 0])), unknown = new Set();
+  for (const s of sessions){
+    if (s.deload || dkey(monday(s.ts)) !== wkey) continue;
+    for (const e of s.exercises){
+      const n = e.sets.length, m = n && musclesOf(e.name);
+      if (!n) continue;
+      if (!m){ unknown.add(e.name); continue; }
+      m.p.forEach(x => vol[x] += n); m.s.forEach(x => vol[x] += n / 2);
+    }
+  }
+  return {vol, unknown: [...unknown]};
+}
+function volumeHtml(){
+  const {vol, unknown} = weekVolume(), rows = MUSCLES.filter(m => vol[m] > 0);
+  const top = Math.max(20, ...rows.map(m => vol[m]));
+  return `<div class="card vol"><div class="row between"><b>이번 주 부위별 세트</b><span class="label">주동근 1 · 보조근 ½</span></div>
+    ${rows.length ? `<div class="volgrid">${rows.map(m => `<span>${m}</span><div class="vbar"><div style="width:${vol[m] / top * 100}%"></div></div><span class="num">${fmtW(vol[m])}</span>`).join('')}</div>`
+      : '<p class="label" style="margin:0">이번 주 운동을 저장하면 부위별 세트가 쌓여요.</p>'}
+    ${unknown.length ? `<p class="label" style="margin:0">부위를 모르는 운동: ${esc(unknown.join(', '))}. 루틴 탭에서 주동근을 골라 주세요.</p>` : ''}
+    <p class="label" style="margin:0">웜업과 디로드 세트는 세지 않아요.</p>
+  </div>`;
+}
+const muscleText = name => { const m = musclesOf(name); return m ? [...m.p, ...m.s.map(x => x + '½')].join(' · ') : '모름'; };
+
+/* ---------- training goal ---------- */
+// Strength share 0–100: multi-joint lifts slide from their own rep range (0) toward 3–6 reps (100).
+// Single-joint lifts (lateral raise, curls, …) keep their range because very low reps suit them poorly.
+const strengthPct = () => program.strength ?? (program.goal === 'str' ? 100 : 0);   // goal: earlier two-way setting
+// Multi-joint is a property of the movement, so it comes from the name rules, never from a hand-picked primary muscle.
+const isCompound = name => { const r = ruleOf(name); return !!r && r[3] !== 'single' && r[1].length + r[2].length >= 2; };
+function repRange(exd, pct = strengthPct()){
+  if (!pct || !isCompound(exd.name)) return {repMin: exd.repMin, repMax: exd.repMax};
+  const f = pct / 100, repMin = Math.round(exd.repMin + (3 - exd.repMin) * f);
+  return {repMin, repMax: Math.max(repMin + 1, Math.round(exd.repMax + (6 - exd.repMax) * f))};
+}
+const goalText = pct => `근비대 ${100 - pct} · 스트렝스 ${pct}`;
+
+/* ---------- coaching algorithm ---------- */
+// Most recent record of this exercise in the same rep range, else the most recent one (then the range-change branch applies).
+// So the same lift on two Days with different ranges progresses separately.
+function lastEntry(key, range){
+  let any = null;
+  for (const s of sessions){
+    if (s.deload) continue;
+    const e = (s.exercises || []).find(x => x.key === key && (x.sets || []).some(t => t.r > 0));
+    if (!e) continue;
+    if (e.repMin === range.repMin && e.repMax === range.repMax) return {s, e};
+    any = any || {s, e};
+  }
+  return any;
+}
+const COND = {
+  1: {short: '많이 지침', label: '많이 지쳤어요', effect: '모든 운동에서 1세트씩 줄여요'},   // legacy score
+  2: {short: '지침', label: '오늘은 지쳤어요', effect: '모든 운동에서 1세트씩 줄여요'},
+  3: {short: '보통', label: '평소와 같아요', effect: '계획대로 진행해요'},
+  4: {short: '좋음', label: '몸이 가벼워요', effect: '계획대로 진행해요'},                                          // legacy score
+  5: {short: '최상', label: '컨디션 최상이에요', effect: '첫 운동에 1세트를 더해요'},
+};
+const COND_PICK = [2, 3, 5];
+const cond3 = c => c <= 2 ? 2 : c >= 5 ? 5 : 3;
+const condScore = c => typeof c === 'number' ? c : ({good: 4, ok: 3, bad: 2}[c] ?? 3);
+function suggest(exd, week, condition, order = 0){
+  exd = {...exd, ...repRange(exd)};
+  const W = WEEKS[week - 1];
+  const L = lastEntry(keyOf(exd.name), exd);
+  let sets = exd.sets, weight = null, reps = Math.round((exd.repMin + exd.repMax) / 2);
+  let tag = 'new', note = `첫 기록이에요. ${W.deload ? '가볍게' : `${W.rir}회쯤 더 할 수 있을`} 무게를 1세트에 넣으면 나머지 세트에도 채워져요.`;
+  let w0 = null;
+  if (L){
+    const done = L.e.sets.filter(t => t.r > 0);
+    w0 = +done[0].w || 0;
+    const tgt = L.e.targetRir ?? 2;
+    const last = done.map(t => t.r).join('·');
+    const allTop = done.every(t => t.r >= exd.repMax && (t.rir ?? tgt) >= tgt);
+    const below = done.filter(t => t.r < exd.repMin).length;
+    // rep range changed (goal switch or edited range): carry the estimated 1RM over to the new range
+    const best = Math.max(...done.map(e1rm));
+    if (L.e.repMax != null && L.e.repMax !== exd.repMax && best > 0){
+      reps = exd.repMin; tag = 'hold';
+      weight = w0 = wFloor(wSnap(best / (1 + (exd.repMin + W.rir) / 30), exd.inc), best, exd.inc);
+      note = `횟수 범위가 ${L.e.repMin}–${L.e.repMax}회에서 ${exd.repMin}–${exd.repMax}회로 바뀌어, 추정 1RM ${fmtW(Math.round(best * 2) / 2)}kg 기준으로 무게를 다시 잡았어요.`;
+    } else if (allTop){
+      weight = +(wSnap(w0, exd.inc) + wStep(exd.inc)).toFixed(2); reps = exd.repMin; tag = 'up';
+      note = `지난번 ${fmtW(w0)}kg × ${last}회로 상단(${exd.repMax}회)을 다 채워서 ${fmtW(weight)}kg(+${fmtW(weight - w0)}kg).`;
+    } else if (below >= Math.ceil(done.length / 2)){
+      weight = wFloor(+(wSnap(w0, exd.inc) - wStep(exd.inc)).toFixed(2), w0, exd.inc); reps = exd.repMin; tag = 'down';
+      note = `지난번 ${fmtW(w0)}kg × ${last}회로 하단(${exd.repMin}회) 미달 세트가 많아 ${fmtW(weight)}kg(-${fmtW(w0 - weight)}kg).`;
+    } else {
+      weight = wFloor(wSnap(w0, exd.inc), w0, exd.inc); tag = 'hold';
+      reps = Math.min(exd.repMax, Math.max(exd.repMin, Math.min(...done.map(t => t.r)) + 1));
+      note = `지난번 ${fmtW(w0)}kg × ${last}회. 같은 무게로 세트당 ${reps}회 이상 도전.`;
+    }
+    if (week > 1){
+      const prev = L.e.plannedSets ?? L.e.sets.length;
+      const adj = L.e.feel === 'easy' ? 1 : L.e.feel === 'hard' ? -1 : 0;
+      sets = Math.min(exd.sets + 2, Math.max(Math.max(1, exd.sets - 1), prev + adj));
+      if (adj > 0 && sets > prev) note += ' 여유 있었다고 해서 1세트 추가.';
+      if (adj < 0 && sets < prev) note += ' 버거웠다고 해서 1세트 줄임.';
+    }
+  }
+  if (W.deload){
+    sets = Math.max(1, Math.ceil(exd.sets / 2)); reps = exd.repMin; tag = 'deload';
+    weight = w0 != null ? wFloor(wSnap(w0 * 0.9, exd.inc), w0, exd.inc) : null;
+    note = '디로드 주간: 세트 절반, 무게 약 90%, 실패까지 4회 이상 남기기.';
+  }
+  let rir = W.rir;
+  const c = condScore(condition);
+  if (!W.deload){
+    if (c <= 2){ sets = Math.max(1, sets - 1); note += ' 지친 날이라 1세트 줄임.'; }
+    if (c === 5 && order === 0){ sets += 1; note += ' 컨디션 최상이라 1세트 추가.'; }
+  }
+  return {sets, weight, reps, rir, note, tag};
+}
+function buildDraft(condition = 3){
+  const p = position();
+  const list = program.days[p.day - 1] || [];
+  let grp = 0;
+  return {
+    id: rid(), key: p.key, week: p.week, day: p.day, condition, sig: daySig(p.day - 1),
+    exercises: list.map((exd, i) => {
+      const group = 'g' + grp;
+      if (!(exd.ss && i < list.length - 1)) grp++;
+      return draftEx(exd, p.week, condition, i, group);
+    })
+  };
+}
+// Warm-up ramp by count: % of the first working weight × reps. Warm-ups never count toward progression.
+const WARM = {1: [[60, 8]], 2: [[50, 10], [75, 5]], 3: [[40, 10], [60, 6], [80, 3]]};
+const warmRows = (n, w, inc) => (WARM[n] || []).map(([pct, r]) => ({w: w ? wSnap(w * pct / 100, inc) : null, r, done: false}));
+function draftEx(exd, week, condition, i, group){
+  const g = suggest(exd, week, condition, i), b = suggest(exd, week, 3, i), R = repRange(exd);
+  return {key: keyOf(exd.name), name: exd.name, repMin: R.repMin, repMax: R.repMax, inc: exd.inc, group,
+    targetRir: g.rir, note: g.note, tag: g.tag, feel: 'ok', condSets: g.sets - b.sets,
+    warm: warmRows(exd.warm || 0, g.weight, exd.inc),
+    sets: Array.from({length: g.sets}, () => ({w: g.weight, r: g.reps, rir: g.rir, done: false}))};
+}
+function knownExercises(){
+  const m = new Map();
+  for (const d of program.days) for (const e of d) if (e.name && !m.has(keyOf(e.name))) m.set(keyOf(e.name), e);
+  for (const s of sessions) for (const e of s.exercises) if (!m.has(e.key)) m.set(e.key, {name: e.name, repMin: e.repMin, repMax: e.repMax, sets: 3, inc: 2.5});
+  return [...m.values()];
+}
+const anyDone = d => d && d.exercises.some(e => e.sets.some(s => s.done));
+// Drafts set aside when the week/day changes, so unchecked sets typed in come back when the user returns (in memory, per page load).
+const draftStash = new Map();
+const stashKey = (key, week) => key + '|' + week;
+function stashDraft(){ if (draft && draft.key && !draft.frozen) draftStash.set(stashKey(draft.key, draft.week), draft); }
+// Replace the current draft by the one for the current week/day: the old one is stashed, a stashed one for the new spot is restored.
+function switchDraft(condition){
+  const p = position();
+  stashDraft();
+  const k = stashKey(p.key, p.week), back = draftStash.get(k);
+  draftStash.delete(k);
+  draft = back && back.sig === daySig(p.day - 1) ? back : buildDraft(condition);
+}
+function ensureDraft(){
+  if (saving || (unsure && draft && draft.id === unsure.id)) return;   // a save of this draft is running or may still land: never replace it
+  const p = position();
+  if (p.rest) return;
+  if (!draft || draft.key !== p.key) { switchDraft(); saveError = null; store.saveDraft(); return; }
+  if (draft.sig !== daySig(p.day - 1) && !anyDone(draft)) { draft = buildDraft(draft.condition); store.saveDraft(); }
+}
+
+/* ---------- storage: private per-account db, browser fallback ---------- */
+// A db write with no reply after SAVE_MS counts as "unknown": not failed, not done. The db (set/get only) can't cancel it, so it may still land later.
+const SAVE_MS = 20000, FROZEN_KEY = LS_KEY + ':unsure';
+// Deleted session ids (tombstones), kept on the server (program/deleted/<id>) and on this device, per account.
+// A session write can't be cancelled, so a late one may recreate a deleted record: reads hide tombstoned ids,
+// and a tombstoned record found on the server (on load, on a late confirm, or by the watch below) is deleted again.
+// A tombstone with no record behind it is just the marker; a record behind a tombstone is a revival and gets removed.
+const TOMB_KEY = LS_KEY + ':deleted', RESTORE_KEY = LS_KEY + ':restore', WATCH_MS = 5 * 60000, WATCH_POLL = 1000;
+const store = {
+  mode: 'loading', db: null, base: null, timers: {}, writers: {}, open: {}, confirmed: new Set(), onConfirm: null, onRestore: null, onRestoreWrite: null,
+  tomb: new Map(), pendingRestores: new Map(), restoredFrozen: false, _watch: null,
+  sessRef(){ return this.db.doc(this.base + '/program').collection('sessions'); },
+  readTombLocal(){ try { return (JSON.parse(localStorage.getItem(TOMB_KEY) || '{}') || {})[this.base] || {}; } catch { return {}; } },
+  writeTombLocal(){
+    try { const all = JSON.parse(localStorage.getItem(TOMB_KEY) || '{}') || {}; all[this.base] = Object.fromEntries(this.tomb);
+      localStorage.setItem(TOMB_KEY, JSON.stringify(all)); } catch {}
+  },
+  readRestoreLocal(){ try { return (JSON.parse(localStorage.getItem(RESTORE_KEY) || '{}') || {})[this.base || 'local'] || {}; } catch { return {}; } },
+  writeRestoreLocal(){
+    try { const all = JSON.parse(localStorage.getItem(RESTORE_KEY) || '{}') || {}; all[this.base || 'local'] = Object.fromEntries(this.pendingRestores);
+      localStorage.setItem(RESTORE_KEY, JSON.stringify(all)); } catch {}
+  },
+  keepRestore(s, state = 'pending', msg = ''){
+    this.pendingRestores.set(s.id, {s: structuredClone(s), state, msg});
+    this.writeRestoreLocal();
+  },
+  dropRestore(id){
+    if (!this.pendingRestores.delete(id)) return;
+    this.writeRestoreLocal();
+  },
+  // delete intent: marker first (device + server), then the record itself
+  mark(id){
+    this.confirmed.delete(id);
+    this.dropRestore(id);
+    const now = Date.now(), t = {id, ts: now, ...(this.open[id] ? {watch: now + WATCH_MS} : {})};   // an unsettled write may still land
+    this.tomb.set(id, t); this.writeTombLocal();
+    this.write('x/' + id, () => this.db.doc(this.base + '/program').collection('deleted').doc(id).set(t), {kind: 'mark'});
+    if (t.watch) this.watchTombs();
+  },
+  // a deliberate new save or an undo brings the record back: the marker goes
+  unmark(id){
+    if (!this.tomb.has(id)) return;
+    this.tomb.delete(id); this.writeTombLocal();
+    this.write('x/' + id, () => this.db.doc(this.base + '/program').collection('deleted').doc(id).delete(), {kind: 'unmark'});
+  },
+  // strict unmark for undo-delete: only drop local tombstone once the server delete actually succeeds
+  unmarkStrict(id){
+    if (this.mode !== 'db') return Promise.resolve();
+    return this.write('x/' + id, () => this.db.doc(this.base + '/program').collection('deleted').doc(id).delete(), {
+      strict: true, kind: 'unmark',
+      onSuccess: () => {
+        if (this.tomb.has(id)){ this.tomb.delete(id); this.writeTombLocal(); }
+        if (this.pendingRestores.has(id)) this.onRestore?.(id);
+      }
+    });
+  },
+  restoreSessionWrite(s){
+    if (this.mode !== 'db') return Promise.resolve();
+    const id = s.id, snap = structuredClone(s);
+    return this.write('s/' + id, () => this.sessRef().doc(id).set(snap), {
+      strict: true, kind: 'restore',
+      onSuccess: () => {
+        if (this.pendingRestores.has(id) && !this.tomb.has(id)) this.onRestoreWrite?.(id);
+      }
+    });
+  },
+  purge(id){ return this.write('s/' + id, () => this.sessRef().doc(id).delete(), {kind: 'purge'}); },
+  // after a delete that had a write still in flight, look for a late revival for a while (also across a reload)
+  watchTombs(){
+    if (this._watch || this.mode !== 'db') return;
+    const step = async () => {
+      const now = Date.now(), list = [...this.tomb.values()].filter(t => t.watch > now);
+      if (!list.length){ this._watch = null; return; }
+      for (const t of list){ try { const d = await this.sessRef().doc(t.id).get(); if (d.exists && this.tomb.has(t.id)) this.purge(t.id); } catch {} }
+      this._watch = setTimeout(step, WATCH_POLL);
+    };
+    this._watch = setTimeout(step, WATCH_POLL);
+  },
+  readLocal(){ try { return JSON.parse(localStorage.getItem(LS_KEY) || 'null'); } catch { return null; } },
+  writeLocal(){ try { localStorage.setItem(LS_KEY, JSON.stringify({program, sessions, rests, draft})); return true; } catch (e) { onWriteError(e); return false; } },
+  // Finishing a workout: resolves once the record is known to be stored; rejects on an error, or with code 'timeout' after SAVE_MS without a reply.
+  // The session id is the draft id, so a retry overwrites the same record instead of adding a second one.
+  // A timed-out request isn't cancelled, so while one is unsettled the same id only takes the identical payload:
+  // identical sets leave one record with one content in whatever order they land. Each call is a real new write.
+  commitSession(s){
+    if (this.mode === 'local'){
+      // one write holds the new record and the cleared draft, so a reload never sees both or neither half
+      localStorage.setItem(LS_KEY, JSON.stringify({program, sessions: [s, ...sessions.filter(x => x.id !== s.id)], rests, draft: null}));
+      return Promise.resolve();
+    }
+    if (this.mode !== 'db') return Promise.reject(new Error('store not ready'));
+    const id = s.id, json = JSON.stringify(s);
+    let rec = this.open[id];
+    if (rec && rec.json !== json) return Promise.reject(Object.assign(new Error('an earlier save of this record has not settled'), {code: 'frozen'}));
+    rec = this.open[id] = rec || {json, n: 0, late: false};
+    rec.n++;
+    this.unmark(id);   // saving this id on purpose again
+    const run = Promise.resolve().then(() => this.sessRef().doc(id).set(JSON.parse(json)));
+    let landed = false;
+    run.then(() => { landed = true; if (!this.tomb.has(id)) this.confirmed.add(id); }, () => {}).finally(() => {
+      if (--rec.n === 0 && this.open[id] === rec) delete this.open[id];
+      this.syncStatus();
+      if (landed && this.tomb.has(id)){ this.purge(id); return; }   // this write landed after the record was deleted: delete it again
+      if (this.confirmed.has(id)) this.onConfirm?.(id);   // a late reply can still confirm a save that had timed out
+    });
+    let t; const timeout = new Promise((_, no) => { t = setTimeout(() => { rec.late = true; this.syncStatus(); no(Object.assign(new Error('save timeout'), {code: 'timeout'})); }, SAVE_MS); });
+    return Promise.race([run, timeout]).finally(() => clearTimeout(t));
+  },
+  // Device-local copy of a payload whose save is in flight, so a reload during the wait still knows it may land.
+  // Holds the account, the payload and the draft it came from, so a reload restores it even when the server draft is missing or another one.
+  keepFrozen(s, d){ if (this.mode === 'db') try { const dd = structuredClone(d); delete dd.frozen; localStorage.setItem(FROZEN_KEY, JSON.stringify({base: this.base, s, d: dd})); } catch {} },
+  dropFrozen(){ try { localStorage.removeItem(FROZEN_KEY); } catch {} },
+  readFrozen(){ try { return JSON.parse(localStorage.getItem(FROZEN_KEY) || 'null'); } catch { return null; } },
+  // Other writes: one at a time per doc, newest value wins, docs never wait on each other.
+  // A write unanswered after SAVE_MS stops holding back the next one for its doc; if it then lands after a newer one went out,
+  // the newest value is sent again, so a late old write can't leave older content on the server.
+  write(key, fn, opts = {}){
+    const w = this.writers[key] = this.writers[key] || {fn: null, kind: '', onSuccess: null, queued: false, flying: [], sent: 0, waiters: []};
+    w.fn = fn; w.kind = opts.kind || ''; w.onSuccess = opts.onSuccess || null; w.queued = true;
+    const p = new Promise((ok, no) => w.waiters.push({ok, no, strict: !!opts.strict}));
+    this.pump(key);
+    return p;   // settles when this value is answered, or after SAVE_MS at the latest
+  },
+  pump(key){
+    const w = this.writers[key];
+    if (!w.queued || w.flying.some(o => !o.late)) return;
+    const op = {n: ++w.sent, late: false, kind: w.kind}, fn = w.fn, onSuccess = w.onSuccess, waiters = w.waiters.splice(0);
+    w.queued = false; w.flying.push(op);
+    const doneOk = () => waiters.splice(0).forEach(v => v.ok());
+    const doneErr = e => {
+      let handled = false;
+      waiters.splice(0).forEach(v => { if (v.strict){ handled = true; v.no(e); } else v.ok(); });
+      if (!handled) onWriteError(e);
+    };
+    const t = setTimeout(() => {
+      op.late = true;
+      const te = Object.assign(new Error('write timeout'), {code: 'timeout'});
+      waiters.splice(0).forEach(v => v.strict ? v.no(te) : v.ok());
+      this.syncStatus(); this.pump(key);
+    }, SAVE_MS);
+    Promise.resolve().then(fn).then(() => {
+      clearTimeout(t); w.flying.splice(w.flying.indexOf(op), 1);
+      const hasOtherFlying = w.flying.some(o => o.kind !== op.kind);
+      if (op.n === w.sent && !w.queued && !hasOtherFlying) onSuccess?.();
+      doneOk();
+      if (op.n < w.sent) w.queued = true;
+      this.pump(key); this.syncStatus();
+    }, e => {
+      clearTimeout(t); w.flying.splice(w.flying.indexOf(op), 1);
+      doneErr(e);
+      if (op.n < w.sent) w.queued = true;
+      this.pump(key); this.syncStatus();
+    });
+  },
+  late(){ return Object.values(this.writers).some(w => w.flying.some(o => o.late)) || Object.values(this.open).some(r => r.late); },
+  syncStatus(){ if (this.mode !== 'loading') $('#status').textContent = this.late() ? '저장 지연 중…' : ''; },
+  async init(){
+    let user = null, db = null, uid = null;
+    try { [user, db] = await Promise.all([window.claude?.use?.('user'), window.claude?.use?.('db')]); } catch {}
+    try { uid = user ? await user.id() : null; } catch {}
+    if (db && uid){
+      this.db = db; this.base = `data/users/${uid}`;
+      try {
+        const pRef = db.doc(this.base + '/program');
+        const [p, d, q, rq, xq] = await Promise.all([
+          pRef.get(), db.doc(this.base + '/draft').get(),
+          pRef.collection('sessions').orderBy('ts', 'desc').limit(1000).get(),
+          pRef.collection('rests').orderBy('ts', 'desc').limit(1000).get(),
+          pRef.collection('deleted').orderBy('ts', 'desc').limit(1000).get()
+        ]);
+        this.mode = 'db';
+        if (p.exists && p.data().days) program = structuredClone(p.data());
+        this.tomb = new Map(Object.entries(this.readTombLocal()));
+        for (const x of xq.docs){ const t = x.data(); if (t && t.id && !this.tomb.has(t.id)) this.tomb.set(t.id, t); }
+        const all = q.docs.map(x => structuredClone(x.data()));
+        sessions = all.filter(s => !this.tomb.has(s.id));
+        const revived = all.filter(s => this.tomb.has(s.id)).map(s => s.id);   // a late write recreated a deleted record
+        rests = rq.docs.map(x => structuredClone(x.data()));
+        draft = (d.exists && d.data().d) ? structuredClone(d.data().d) : null;
+        if (draft && draft.frozen && this.tomb.has(draft.frozen.id)) delete draft.frozen;   // saved and deleted since
+        const bk = this.readFrozen(), known = id => sessions.some(s => s.id === id) || this.tomb.has(id);
+        if (bk && bk.s && bk.base === this.base){   // this account's copy of a save that never got its answer
+          if (known(bk.s.id)) this.dropFrozen();   // confirmed on the server (or saved and deleted since): nothing to restore
+          else if (draft && draft.id === bk.s.id){ if (!draft.frozen) draft.frozen = bk.s; }
+          else if (bk.d){ draft = {...bk.d, id: bk.s.id, frozen: bk.s}; this.restoredFrozen = true; }   // server draft missing or another id
+        } else if (bk && !bk.s){   // older format without an account: only trusted when the server draft has the same id
+          if (draft && !draft.frozen && bk.id === draft.id) draft.frozen = bk;
+          if (!draft || !draft.frozen) this.dropFrozen();
+        }   // another account's copy stays untouched
+        // a save that reached the server but whose reply was lost leaves the finished draft behind: drop it
+        if (draft && sessions.some(s => s.id === draft.id)){ draft = null; this.restoredFrozen = false; }
+        revived.forEach(id => this.purge(id));
+        this.pendingRestores = new Map(Object.entries(this.readRestoreLocal()));
+        for (const id of [...this.pendingRestores.keys()]) if (sessions.some(s => s.id === id)) this.pendingRestores.delete(id);
+        this.writeRestoreLocal();
+        if (this.restoredFrozen) this.saveDraft();   // put the restored draft back on the server
+        this.watchTombs();
+        return;
+      } catch (e) { console.warn('db load failed', e); this.db = null; }
+    }
+    this.mode = 'local';
+    const L = this.readLocal();
+    draft = null;
+    if (L){ program = L.program || program; sessions = L.sessions || []; rests = L.rests || []; draft = L.draft || null; }
+    if (draft && sessions.some(s => s.id === draft.id)) draft = null;
+    this.pendingRestores = new Map(Object.entries(this.readRestoreLocal()));
+    for (const id of [...this.pendingRestores.keys()]) if (sessions.some(s => s.id === id)) this.pendingRestores.delete(id);
+    this.writeRestoreLocal();
+  },
+  addRest(r){ if (this.mode === 'local') return this.writeLocal(); if (this.mode === 'db') return this.write('r/' + r.id, () => this.db.doc(this.base + '/program').collection('rests').doc(r.id).set(r)); },
+  deleteRest(id){ if (this.mode === 'local') return this.writeLocal(); if (this.mode === 'db') return this.write('r/' + id, () => this.db.doc(this.base + '/program').collection('rests').doc(id).delete()); },
+  later(key, fn, ms = 600){
+    clearTimeout(this.timers[key]);
+    this.timers[key] = setTimeout(() => this.write(key, fn), ms);
+  },
+  saveProgram(){ if (this.mode === 'local') return this.writeLocal(); if (this.mode === 'db') this.later('p', () => this.db.doc(this.base + '/program').set(structuredClone(program))); },
+  saveDraft(){ if (draft) draft.touchedAt = Date.now(); if (this.mode === 'local') return this.writeLocal(); if (this.mode === 'db') this.later('d', () => draft ? this.db.doc(this.base + '/draft').set({d: structuredClone(draft)}) : this.db.doc(this.base + '/draft').delete(), 800); },
+  addSession(s){ if (this.mode === 'local') return this.writeLocal(); if (this.mode === 'db'){ this.unmark(s.id); return this.write('s/' + s.id, () => this.sessRef().doc(s.id).set(s)); } },
+  deleteSession(id){ if (this.mode === 'local') return this.writeLocal(); if (this.mode === 'db'){ this.mark(id); return this.purge(id); } },
+};
+function onWriteError(e){
+  console.warn(e);
+  toast(e && (e.code === 'quota_exceeded' || e.name === 'QuotaExceededError') ?'저장 공간이 가득 찼어요. 오래된 기록을 지워 주세요.' : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+}
+
+/* ---------- rendering ---------- */
+function render(){
+  document.querySelectorAll('nav.bar button').forEach(b => b.setAttribute('aria-current', b.dataset.v === view ? 'page' : 'false'));
+  $('#status').textContent = store.mode === 'loading' ? '불러오는 중…' : store.late() ? '저장 지연 중…' : '';
+  if (view === 'home') renderHome(); else if (view === 'today') renderToday(); else if (view === 'program') renderProgram(); else if (view === 'done') renderDone(); else renderHistory();
+}
+
+// Session end: the peak-end moment. A recap sentence, what goes up next time, and what comes next.
+function renderDone(){
+  const s = lastDone;
+  if (!s){ view = 'home'; return render(); }
+  $('#hdrTitle').textContent = '운동 완료';
+  $('#hdrEyebrow').textContent = `${s.week}주차 · Day ${s.day}`;
+  const done = s.exercises.filter(e => e.sets.length);
+  const sets = done.reduce((a, e) => a + e.sets.length, 0);
+  const vol = Math.round(done.reduce((a, e) => a + e.sets.reduce((b, t) => b + t.w * t.r, 0), 0));
+  const mins = s.startedAt ? Math.max(1, Math.round((s.ts - s.startedAt) / 60000)) : null;
+  const p = position(), known = knownExercises();
+  const ups = s.deload ? [] : done.map(e => {
+    const exd = (program.days[s.day - 1] || []).find(k => keyOf(k.name) === e.key) || known.find(k => keyOf(k.name) === e.key); if (!exd) return null;
+    const g = suggest(exd, p.week, 3);
+    return g.tag === 'up' ? {name: e.name, from: e.sets[0].w, to: g.weight} : null;
+  }).filter(Boolean);
+  const next = p.day ? `오늘 ${WEEKS[p.week - 1].name} Day ${p.day}` : nextWorkout();
+  $('#main').innerHTML = `<div class="section"><div class="donecard">
+    <h2>오늘 운동을 마쳤어요</h2>
+    <p class="recap" style="order:1">${mins ? `<span class="num">${mins}분</span> 동안 ` : ''}<span class="num">${done.length}가지</span> 운동, <span class="num">${sets}세트</span>를 했어요.${vol ? ` 총 볼륨 <span class="num">${vol.toLocaleString('ko-KR')}kg</span>.` : ''}</p>
+    ${s.deload ? '<p class="label" style="margin:0">디로드 기록은 다음 사이클 계산에 쓰지 않아요. 푹 쉬세요.</p>'
+      : ups.length ? `<div><h3>다음에 무게가 올라가요</h3><ul>${ups.map(u => `<li><span>${esc(u.name)}</span><span class="num">${fmtW(u.from)} → ${fmtW(u.to)}kg</span></li>`).join('')}</ul></div>`
+      : '<p class="label" style="margin:0">다음엔 같은 무게로 횟수를 1회씩 더 노려 봐요.</p>'}
+    <p class="label" style="margin:0;order:2">다음 운동: <b>${esc(next)}</b></p>
+    <button class="btn primary block" data-act="view" data-v="home" style="order:3">홈으로</button>
+  </div></div>`;
+}
+
+const todayKey = () => dkey(Date.now());
+function renderHome(){
+  ensureDraft();
+  const p = position(), W = WEEKS[p.week - 1], tk = todayKey();
+  $('#hdrEyebrow').textContent = '';
+  $('#hdrTitle').textContent = '전신 무분할 주 5회';
+  const doneToday = sessions.find(s => dkey(s.ts) === tk);
+  const schedRestToday = rests.find(r => r.kind === 'scheduled' && dkey(r.ts) === tk);
+  const extraToday = rests.find(r => r.kind === 'extra' && dkey(r.ts) === tk);
+  let banner = '';
+  if (unsure) banner = '저장이 확인되지 않은 운동이 있어요. 운동 탭에서 같은 내용으로 다시 저장할 수 있어요.';
+  else if (store.pendingRestores.size) banner = '복구하지 못한 삭제 기록이 있어요. 기록 탭에서 다시 복구할 수 있어요.';
+  else if (doneToday && !p.doneToday) banner = `오늘 운동 완료 ✓ ${doneToday.week}주차 Day ${doneToday.day}`;
+  else if (schedRestToday) banner = '오늘 휴식 완료 ✓';
+  let hero;
+  if (p.doneToday){
+    hero = `<div class="hero">
+      <div class="row"><span class="chip ok">오늘 운동 완료</span><span class="chip">${doneToday.week}주차 · Day ${doneToday.day}</span></div>
+      <h2>오늘은 끝났어요</h2>
+      <p class="restmsg">다음 운동: <b>${esc(nextWorkout())}</b><br>단백질 챙기고 푹 쉬세요.</p>
+      <button class="linkbtn" data-act="view" data-v="history" style="justify-self:center">오늘 기록 보기</button>
+    </div>`;
+  } else if (p.rest){
+    hero = `<div class="hero">
+      <div class="row"><span class="chip accent">오늘 운동</span><span class="chip">${W.name} · ${p.wd < DAYS ? '이번 주 운동 완료' : '주말'}</span></div>
+      <h2>${p.wd < DAYS ? '이번 주 운동을 다 했어요' : '휴식일'}</h2>
+      <p class="restmsg">가벼운 스트레칭이나 유산소 정도만 하고,<br>근육 회복을 위해 잠을 충분히 자세요.</p>
+      ${schedRestToday ? '' : '<button class="btn primary block" data-act="restdone">휴식 완료</button>'}
+    </div>`;
+  } else {
+    const list = program.days[p.day - 1] || [];
+    const live = draft && draft.key === p.key && anyDone(draft);
+    const doneSets = live ? draft.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0) : 0;
+    const allSets = live ? draft.exercises.reduce((a, e) => a + e.sets.length, 0) : 0;
+    if (extraToday && !live){
+      hero = `<div class="hero">
+        <div class="row"><span class="chip accent">오늘 운동</span><span class="chip">${W.name} · Day ${p.day}</span></div>
+        <h2>오늘은 쉬기로 했어요</h2>
+        <p class="restmsg">Day ${p.day}는 다음 날로 미뤄져요.<br>주차는 달력대로 월요일에 넘어가요.</p>
+        <div class="row" style="justify-content:center"><button class="btn" data-act="start">그래도 운동하기</button><button class="linkbtn" data-act="undorest" data-v="${extraToday.id}">쉬기 취소</button></div>
+      </div>`;
+    } else {
+      hero = `<div class="hero">
+        <div class="row"><span class="chip accent">오늘 운동</span>${W.deload ? '<span class="chip deload">디로드</span>' : `<span class="chip">목표 RIR ${W.rir}</span>`}</div>
+        <h2>${W.name} · Day ${p.day}</h2>
+        ${sessions.length < 3 ? `<p class="hint">${W.deload ? '<b>디로드</b>는 회복 주간이에요. 세트를 절반으로 줄이고 가볍게 해요.' : `<b>RIR</b>은 세트를 끝냈을 때 더 할 수 있었던 횟수예요. 목표 RIR ${W.rir}이면 ${W.rir}회쯤 남기고 멈춰요.`}</p>` : ''}
+        ${list.length ? `<ul class="exlist">${list.map((e, i) => {
+          const d = draft && draft.key === p.key ? draft.exercises.find(x => x.key === keyOf(e.name)) : null, s0 = d && d.sets[0];
+          const tag = d && (d.tag === 'up' || d.tag === 'down') ? ` <span class="tag ${d.tag}">${d.tag === 'up' ? '증량' : '감량'}</span>` : '';
+          const right = s0 && s0.w ? `<span class="sug">${fmtW(s0.w)}kg × ${s0.r}회 · ${d.sets.length}세트</span>` : `<span class="num">${e.repMin}–${e.repMax}회</span>`;
+          return `<li><span>${esc(e.name || '이름 없는 운동')}${tag}${e.ss && i < list.length - 1 ? ' · 다음과 슈퍼세트' : ''}</span>${right}</li>`;
+        }).join('')}</ul>`
+          : `<p class="restmsg">Day ${p.day}에 운동이 없어요. 루틴 탭에서 먼저 채워 주세요.</p>`}
+        <button class="btn primary block" data-act="${list.length ? 'start' : 'view'}" data-v="program" data-day="${p.day - 1}">${!list.length ? `Day ${p.day} 루틴 만들기` : live ? `이어서 하기 <span class="num">(${doneSets}/${allSets}세트)</span>` : '운동 시작하기'}</button>
+        ${live ? '' : `<button class="linkbtn ${pendingRest ? 'armed' : ''}" data-act="skiprest" style="justify-self:center">${pendingRest ? `한 번 더 눌러 쉬기 (Day ${p.day}는 미뤄요)` : '오늘은 쉬기'}</button>`}
+      </div>`;
+    }
+  }
+  const pct = blockProgress().pct;
+  const tiles = Array.from({length: SLOTS}, (_, s) => {
+    const done = s < DAYS ? p.done.has(s + 1) : s < p.wd, on = !done && (s < DAYS ? p.day === s + 1 : p.rest && s === p.wd);
+    return `<div class="tile ${s >= DAYS ? 'rt' : ''} ${done ? 'done' : on ? 'on' : ''}">${s < DAYS ? `<small>${done ? '완료' : on ? '오늘' : 'Day'}</small><b>${s + 1}</b>` : '<b>휴식</b>'}</div>`;
+  }).join('');
+  $('#main').innerHTML = `<div class="section">
+    ${banner ? `<div class="banner">${esc(banner)}</div>` : ''}
+    ${hero}
+    <div class="h2row"><b>${W.name}</b><span class="label">${W.deload ? '디로드 주간 · 세트 절반, 무게 90%' : `목표 RIR ${W.rir}`} · 4주 블록 <span class="num">${pct}%</span></span></div>
+    <div class="weektiles">${tiles}</div>
+    ${volumeHtml()}
+  </div>`;
+}
+
+// Quick ± under the next set: weight by the exercise's increment, reps by 1, no keyboard.
+function stepRow(e, ei, si){
+  const inc = e.inc || 2.5, b = (f, v, t, l) => `<button data-act="step" data-e="${ei}" data-s="${si}" data-f="${f}" data-v="${v}" aria-label="${si + 1}세트 ${l}">${t}</button>`;
+  return `<div class="stepper"><span></span>
+    <div class="pair">${b('w', -inc, '−' + fmtW(inc), `무게 ${fmtW(inc)}kg 빼기`)}${b('w', inc, '+' + fmtW(inc), `무게 ${fmtW(inc)}kg 더하기`)}</div>
+    <div class="pair">${b('r', -1, '−1', '횟수 1 빼기')}${b('r', 1, '+1', '횟수 1 더하기')}</div><span></span><span></span></div>`;
+}
+function setW(ei, si, w){
+  const sets = draft.exercises[ei].sets, old = sets[si].w;
+  sets[si].w = w;
+  if (si === 0) sets.forEach((x, j) => { if (j && !x.done && (x.w == null || x.w === old)) x.w = w; });
+}
+// RIR defaults to the target; a native picker (no keyboard) changes it only when the set felt different.
+function rirPick(e, ei, si, s){
+  const v = s.rir ?? e.targetRir, same = v === e.targetRir;
+  return `<select id="q-${ei}-${si}" class="rir ${same ? '' : 'diff'}" data-f="rir" data-e="${ei}" data-s="${si}" aria-label="${si + 1}세트 RIR, 목표 ${e.targetRir}">${
+    [0, 1, 2, 3, 4, 5].map(n => `<option value="${n}" ${n === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+}
+function renderToday(){
+  ensureDraft();
+  const p = position(), W = WEEKS[p.week - 1];
+  $('#hdrEyebrow').textContent = `${W.name} · ${slotLabel(p.slot)}`;
+  $('#hdrTitle').textContent = p.doneToday ? '오늘 운동 끝' : p.rest ? '휴식일' : W.deload ? '디로드 데이' : '오늘의 운동';
+  const m = $('#main');
+  if (p.rest && !unsure){
+    m.innerHTML = `<div class="section"><div class="hero"><h2>${p.doneToday ? '오늘 운동은 끝났어요' : '오늘은 휴식일이에요'}</h2>
+      <p class="restmsg">다음 운동: <b>${esc(nextWorkout())}</b><br>오늘 다른 Day를 더 하고 싶으면 루틴 탭 아래 "주차·날 직접 바꾸기"를 쓰세요.</p></div></div>`;
+    return;
+  }
+  if (draft.exercises.length && !draft.condSet && !anyDone(draft)){ renderCond(p); return; }
+  if (!draft.exercises.length){
+    m.innerHTML = `<div class="section"><div class="empty">Day ${p.day}에 운동이 없어요.<br><button class="btn" style="margin-top:12px" data-act="view" data-v="program" data-day="${p.day - 1}">Day ${p.day} 루틴 만들기</button></div></div>`;
+    return;
+  }
+  const now = nextSet();
+  const feelRow = ei => { const e = draft.exercises[ei]; return `
+      <div class="feel"><span class="label">세트 수 느낌 <span class="label">(다음 볼륨 조절)</span></span>
+        <div class="seg" role="group" aria-label="세트 수 느낌">
+          ${[['easy','여유'],['ok','적당'],['hard','버거움']].map(([v, l]) => `<button data-act="feel" data-e="${ei}" data-v="${v}" aria-pressed="${e.feel === v}">${l}</button>`).join('')}
+        </div>
+      </div>`; };
+  const card = ei => { const e = draft.exercises[ei], full = allDone(e);
+    if (full && !opened.has(e.key)) return `
+    <div class="card closed">
+      <div class="row between"><h2 class="exname">${esc(e.name)}</h2><div class="cardact"><span class="chip ok">완료</span><button class="linkbtn sm" data-act="open" data-e="${ei}">고치기</button></div></div>
+      <p class="sum">${esc(setSummary(e.sets))}</p>
+      ${feelRow(ei)}
+    </div>`;
+    const isNow = now && now.ei === ei;
+    return `
+    <div class="card ${isNow ? 'now' : ''}">
+      <div class="row between"><h2 class="exname">${esc(e.name)}</h2>${full ? `<button class="linkbtn sm" data-act="close" data-e="${ei}">접기</button>` : `<span class="chip num">${e.repMin}–${e.repMax}회 · RIR ${e.targetRir}</span>`}</div>
+      <div class="note"><span class="tag ${e.tag}">${{up:'증량',down:'감량',hold:'유지',new:'처음',deload:'디로드'}[e.tag]}</span><span>${esc(e.note)}</span></div>
+      <div class="sets">
+        <div class="sethead"><span>#</span><span>kg</span><span>회</span><span>RIR</span><span></span></div>
+        ${(e.warm || []).map((s, si) => `
+        <div class="setrow warm ${s.done ? 'done' : ''} ${isNow && now.warm && now.si === si ? 'now' : ''}">
+          <span class="i">W</span>
+          <input id="ww-${ei}-${si}" inputmode="decimal" placeholder="kg" value="${fmtW(s.w)}" data-f="w" data-k="warm" data-e="${ei}" data-s="${si}" aria-label="웜업 ${si + 1} 무게">
+          <input id="wr-${ei}-${si}" inputmode="numeric" value="${s.r ?? ''}" data-f="r" data-k="warm" data-e="${ei}" data-s="${si}" aria-label="웜업 ${si + 1} 횟수">
+          <span class="i">웜업</span>
+          <button class="check" data-act="warmdone" data-e="${ei}" data-s="${si}" aria-pressed="${s.done}" aria-label="웜업 ${si + 1} 완료">✓</button>
+        </div>`).join('')}
+        ${e.sets.map((s, si) => `
+        <div class="setrow ${s.done ? 'done' : ''} ${isNow && !now.warm && now.si === si ? 'now' : ''}">
+          <span class="i">${si + 1}</span>
+          <input id="w-${ei}-${si}" inputmode="decimal" placeholder="kg" value="${fmtW(s.w)}" data-f="w" data-e="${ei}" data-s="${si}" aria-label="${si + 1}세트 무게" ${badSets.get(`${ei}-${si}`)?.w ? 'aria-invalid="true"' : ''}>
+          <input id="r-${ei}-${si}" inputmode="numeric" value="${s.r ?? ''}" data-f="r" data-e="${ei}" data-s="${si}" aria-label="${si + 1}세트 횟수" ${badSets.get(`${ei}-${si}`)?.r ? 'aria-invalid="true"' : ''}>
+          ${rirPick(e, ei, si, s)}
+          <button class="check" data-act="done" data-e="${ei}" data-s="${si}" aria-pressed="${s.done}" aria-label="${si + 1}세트 완료">✓</button>
+        </div>${isNow && !now.warm && now.si === si ? stepRow(e, ei, si) : ''}`).join('')}
+      </div>
+      <details class="more" data-k="${esc(e.key)}" ${menus.has(e.key) || pendingDelete === 'ex' + ei ? 'open' : ''}><summary>세트·웜업 조절</summary>
+        <div class="row"><button class="btn" data-act="addset" data-e="${ei}">+ 세트</button><button class="btn" data-act="delset" data-e="${ei}" ${e.sets.length < 2 ? 'disabled' : ''}>− 세트</button><button class="btn" data-act="addwarm" data-e="${ei}">+ 웜업</button>
+          <button class="btn danger ${pendingDelete === 'ex' + ei ? 'armed' : ''}" data-act="rmex" data-e="${ei}">${pendingDelete === 'ex' + ei ? '한 번 더 눌러 빼기' : '오늘 빼기'}</button></div>
+      </details>
+      ${full ? feelRow(ei) : ''}
+    </div>`; };
+  const groups = draftGroups();
+  let letter = 0;
+  const cards = groups.map(G => G.items.length > 1
+    ? `<div class="ssgroup"><div class="sslabel">슈퍼세트 ${String.fromCharCode(65 + letter++)} · 같은 번호 세트를 번갈아 하고, 다 끝나면 휴식</div>${G.items.map(card).join('')}</div>`
+    : card(G.items[0])).join('');
+  const doneCount = draft.exercises.reduce((a, e) => a + e.sets.filter(s => s.done).length, 0);
+  const total = draft.exercises.reduce((a, e) => a + e.sets.length, 0);
+  m.innerHTML = `
+    <div class="section">
+      <div class="row between"><span class="label">오늘 컨디션 <span class="chip accent">${COND[condScore(draft.condition)].short}</span> ${esc(COND[condScore(draft.condition)].effect)}</span>
+        ${anyDone(draft) ? '' : '<button class="linkbtn" data-act="condredo">다시 고르기</button>'}
+      </div>
+      <fieldset class="section" style="margin:0" ${unsure ? 'disabled' : ''}>
+      ${cards}
+      ${pickerHtml('today', '+ 오늘만 운동 추가 (루틴은 그대로예요)')}
+      </fieldset>
+      ${badSets.size ? `<p class="saveerr" id="setErr" role="alert" tabindex="-1">저장하지 않았어요. 표시된 ${badSets.size}세트의 무게(0 이상)와 횟수(1 이상 정수)를 고쳐 주세요.</p>` : ''}
+      ${saveError ? `<p class="saveerr" id="saveErr" role="alert">${esc(saveError)}</p>` : ''}
+      ${unsure ? `<div class="confirm" id="confirmBox" role="group" aria-label="저장 확인 대기">
+        <b>저장 확인 대기 · <span class="num">${unsure.exercises.reduce((a, e) => a + e.sets.length, 0)}</span>세트 고정</b>
+        <p class="label">고정된 내용은 처음 저장을 누른 때의 기록이에요. 확인되기 전에는 고치거나 다른 내용으로 저장할 수 없어요.</p>
+        <div class="row"><button class="btn primary" data-act="finish">같은 내용 다시 저장</button></div>
+      </div>` : pendingFinish ? `<div class="confirm" id="confirmBox" role="group" aria-label="운동 저장 확인">
+        <b><span class="num">${doneCount}/${total}</span>세트 완료</b>
+        <p class="label">${doneCount < total ? `체크하지 않은 ${total - doneCount}세트는 기록되지 않아요.` : '모든 세트를 끝냈어요. 저장할까요?'}</p>
+        <div class="row"><button class="btn" data-act="finishcancel">계속 운동</button><button class="btn primary" data-act="finish">${saveError ? '다시 저장' : '저장'}</button></div>
+      </div>` : `<button class="btn primary block" data-act="finish">${saveError ? '다시 저장' : '운동 완료 저장'} <span class="num">(${doneCount}/${total}세트)</span></button>`}
+    </div>`;
+  $('#hdrEyebrow').textContent = `${W.name} · Day ${p.day} · ${doneCount}/${total}세트`;
+}
+// Superset-aware order: within a group, set 1 of every member, then set 2, and so on.
+function draftGroups(){
+  const groups = [];
+  draft.exercises.forEach((e, ei) => { const g = gOf(e, ei), last = groups[groups.length - 1]; if (last && last.g === g) last.items.push(ei); else groups.push({g, items: [ei]}); });
+  return groups;
+}
+function nextSet(){
+  for (const G of draftGroups()){
+    const n = Math.max(...G.items.map(ei => draft.exercises[ei].sets.length));
+    for (let si = 0; si < n; si++) for (const ei of G.items){
+      const e = draft.exercises[ei], s = e.sets[si];
+      if (!s || s.done) continue;
+      const wi = si === 0 && !e.sets.some(t => t.done) ? (e.warm || []).findIndex(w => !w.done) : -1;
+      return wi >= 0 ? {ei, si: wi, warm: true} : {ei, si};
+    }
+  }
+  return null;
+}
+const allDone = e => e.sets.length > 0 && e.sets.every(s => s.done);
+function setSummary(sets){
+  const ws = sets.map(s => fmtW(s.w) || '–');
+  return ws.every(w => w === ws[0]) ? `${ws[0]}kg × ${sets.map(s => s.r ?? '–').join(' · ')}회` : sets.map((s, i) => `${ws[i]}kg×${s.r ?? '–'}`).join(' · ');
+}
+let opened = new Set();   // finished exercises the lifter reopened to fix
+let menus = new Set();
+let addOpen = false, pasteOpen = false;      // keep the add-exercise panel open while adding several    // cards whose 세트·웜업 조절 menu is open
+let pendingFinish = false, lastDone = null, saving = false, saveError = null;
+// Checked sets that can't be saved: key "ei-si" -> {w, r} true where that field is wrong. Weight must be a number >= 0, reps a whole number >= 1.
+let badSets = new Map();
+function setProblems(){
+  const bad = new Map();
+  draft.exercises.forEach((e, ei) => e.sets.forEach((t, si) => {
+    if (!t.done) return;
+    const w = t.w == null || t.w === '' || !Number.isFinite(+t.w) || +t.w < 0;
+    const r = t.r == null || t.r === '' || !Number.isInteger(+t.r) || +t.r < 1;
+    if (w || r) bad.set(`${ei}-${si}`, {w, r});
+  }));
+  return bad;
+}
+// unsure: the exact record of a save that got no reply. Until a save is confirmed, retries send this same payload and the sets stay locked,
+// so a late arrival of the first request can only write identical content.
+let unsure = null;
+const DRAFT_ACTS = new Set(['done', 'warmdone', 'addwarm', 'rmex', 'addex', 'addset', 'delset', 'step', 'feel', 'condpick', 'condgo', 'condredo', 'finishcancel']);
+const unsureMsg = e => (e && e.code !== 'timeout' ? '다시 보내기도 실패했어요. ' : '')
+  + '서버 응답이 없어 저장됐는지 확인하지 못했어요. 앞서 보낸 요청은 취소되지 않아 늦게 들어갈 수 있어요. '
+  + '그래서 저장하려던 내용을 그대로 고정하고, 확인될 때까지 세트 수정은 막아 뒀어요. '
+  + '"같은 내용 다시 저장"은 같은 기록을 한 번 더 보내요. 늦게 도착해도 내용이 같아 기록은 한 건만 남아요. '
+  + '앱을 닫았다 열어도 이 상태가 이어지고, 저장이 확인되면 자동으로 풀려요.';
+// A confirmed save: shared by the save button and a late reply to a save that had timed out.
+function saved(s, prevDraft, auto){
+  unsure = null; saveError = null; pendingFinish = false; badSets = new Map(); store.dropFrozen();
+  { const d = draft || prevDraft; if (d) draftStash.delete(stashKey(d.key, d.week)); }   //a saved workout must not come back as a stashed draft
+  sessions = [s, ...sessions.filter(x => x.id !== s.id)];
+  draft = null; opened = new Set(); menus = new Set(); addOpen = false;
+  ensureDraft(); store.saveDraft();
+  lastDone = s;
+  stopRest(false); view = 'done'; render(); window.scrollTo(0, 0);
+  sync.saved(s, auto);   // Google auto backup: the script uploads 15 min after a save, or 3 h 15 min after the last change for an auto finish
+  toast('저장했어요.', async () => {
+    sessions = sessions.filter(x => x.id !== s.id);
+    const restored = structuredClone(prevDraft); delete restored.frozen; restored.id = rid();
+    undoing = true; draft = restored;   // autoFinish stays out until the delete is done and the draft is saved again
+    sync.cancel(s.id);
+    try { await store.deleteSession(s.id); } finally { undoing = false; }
+    store.saveDraft(); lastDone = null; view = 'today'; render(); window.scrollTo(0, 0);
+  });
+}
+let restoring = false, undoing = false;
+// The record a draft becomes when it is saved. It is dated by the last change, not by when it was saved.
+function draftRecord(draft){
+  const d = new Date(draft.touchedAt || Date.now());
+  return {
+    id: draft.id, ts: d.getTime(), startedAt: draft.startedAt || null, date: d.toLocaleDateString('ko-KR', {month: 'numeric', day: 'numeric', weekday: 'short'}),
+    week: draft.week, day: draft.day, deload: !!WEEKS[draft.week - 1].deload, condition: draft.condition,
+    exercises: draft.exercises.map(e => ({key: e.key, name: e.name, repMin: e.repMin, repMax: e.repMax, targetRir: e.targetRir, feel: e.feel,
+      plannedSets: e.sets.length - (e.condSets || 0), sets: e.sets.filter(t => t.done).map(t => ({w: +t.w || 0, r: +t.r || 0, rir: t.rir === '' || t.rir == null ? null : +t.rir}))}))
+  };
+}
+// Save the checked sets and close the draft. Shared by the finish button and the 3-hour auto finish.
+async function commitFinish(auto){
+  if (saving) return;
+  pendingFinish = false;
+  const s = unsure || draftRecord(draft);
+  const prevDraft = draft;
+  // lock the screen until the store answers: a second tap can't start a second save or change the sets being saved
+  saving = true; saveError = null; $('#main').disabled = true;
+  if (!unsure) store.keepFrozen(s, prevDraft);
+  try { await store.commitSession(s); }
+  catch (e){
+    if (!store.confirmed.has(s.id)){   // an earlier attempt may have been confirmed meanwhile: then this one failing doesn't matter
+      console.warn('session save failed', e);
+      saving = false; $('#main').disabled = false;
+      if (unsure || (e && e.code === 'timeout')){
+        // no reply: the request may still land, so this exact payload stays fixed (on the server draft too) and the sets lock
+        if (!unsure){ unsure = s; draft = prevDraft; draft.frozen = s; store.saveDraft(); }
+        saveError = unsureMsg(e);
+      } else {
+        // the request is settled and nothing is shown as saved: the draft stays as it was and the confirm box becomes the retry button
+        store.dropFrozen();
+        saveError = e && (e.code === 'quota_exceeded' || e.name === 'QuotaExceededError') ? '저장 공간이 가득 차서 저장하지 못했어요. 기록은 그대로 있어요.'
+          : '저장하지 못했어요. 기록은 그대로 있어요. 다시 저장해 주세요.';
+      }
+      if (auto){ if (view === 'today') render(); return; }   // auto finish never changes the screen the user is on
+      pendingFinish = true; view = 'today'; render(); $('#confirmBox')?.scrollIntoView({block: 'center'});
+      return;
+    }
+  }
+  saving = false; $('#main').disabled = false;
+  saved(s, prevDraft, auto);
+}
+// 3 hours without any draft change after at least one checked set: finish the day without asking (checked per minute, on return to the tab, and at boot).
+const AUTO_END_MS = 3 * 3600 * 1000;
+function autoFinish(boot){
+  if (!draft || draft.frozen || unsure || saving || saveError || restoring || undoing || $('#main').disabled || !anyDone(draft)) return;
+  if (!boot && (view !== 'today' || pendingFinish)) return;   // while running, only on the workout screen and not over the confirm box
+  if (!draft.touchedAt){ store.saveDraft(); return; }   // draft from before this feature: start counting now
+  if (Date.now() - draft.touchedAt < AUTO_END_MS || setProblems().size) return;   // invalid checked sets are never saved automatically
+  commitFinish(true);
+}
+function finishRestore(s){
+  sessions = [s, ...sessions.filter(x => x.id !== s.id)].sort((a, b) => b.ts - a.ts);
+  store.dropRestore(s.id);
+  sync.saved(s);
+  render();
+  toast('되돌렸어요.');
+}
+async function restoreSession(gone){
+  if (!gone || restoring) return false;
+  if (store.mode === 'local'){
+    const prev = sessions.slice();
+    sessions = [gone, ...sessions.filter(x => x.id !== gone.id)].sort((a, b) => b.ts - a.ts);
+    if (!store.writeLocal()){
+      sessions = prev;
+      store.keepRestore(gone, 'failed', '복구하지 못했어요. 저장 공간을 비운 뒤 다시 시도해 주세요.');
+      render();
+      return false;
+    }
+    store.dropRestore(gone.id);
+    sync.saved(gone);
+    render();
+    return true;
+  }
+  if (store.mode !== 'db') return false;
+  restoring = true; $('#main').disabled = true;
+  store.keepRestore(gone, 'pending', '삭제 표식을 해제하고 기록을 복구하는 중이에요.');
+  let stage = 'unmark';
+  try {
+    await store.unmarkStrict(gone.id);
+    stage = 'write';
+    await store.restoreSessionWrite(gone);
+    restoring = false; $('#main').disabled = false;
+    sessions = [gone, ...sessions.filter(x => x.id !== gone.id)].sort((a, b) => b.ts - a.ts);
+    store.dropRestore(gone.id);
+    render();
+    return true;
+  } catch (e){
+    console.warn('session restore failed', stage, e);
+    restoring = false; $('#main').disabled = false;
+    const isTimeout = e && e.code === 'timeout';
+    const msg = stage === 'unmark'
+      ? (isTimeout ? '서버의 삭제 표식 해제를 확인하지 못했어요. 확인되기 전에는 기록을 복구하지 않아요. 잠시 후 다시 시도해 주세요.'
+        : '서버의 삭제 표식을 해제하지 못해 복구하지 못했어요. 잠시 후 다시 시도해 주세요.')
+      : (isTimeout ? '복구 저장 응답이 없어 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+        : '기록을 다시 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    store.keepRestore(gone, isTimeout ? 'timeout' : 'failed', msg);
+    render();
+    toast(isTimeout ? '복구 결과를 확인하지 못했어요. 다시 시도해 주세요.' : '복구하지 못했어요. 다시 시도해 주세요.');
+    return false;
+  }
+}
+function restoreBoxHtml(){
+  if (!store.pendingRestores.size) return '';
+  const items = [...store.pendingRestores.values()];
+  return `<div class="confirm" id="restoreBox" role="alert">
+    <b>복구하지 못한 삭제 기록 <span class="num">${items.length}</span>건</b>
+    ${items.map(({s, msg}) => `<p class="label">${esc(s.date || `${s.week}주차 Day ${s.day}`)} (${s.week}주차 · Day ${s.day}) — ${esc(msg || '복구가 확인되지 않았어요. 다시 시도해 주세요.')}</p>
+      <div class="row"><button class="btn primary" data-act="retryrestore" data-v="${esc(s.id)}">복구 다시 시도</button><button class="btn" data-act="droprestore" data-v="${esc(s.id)}">복구 포기</button></div>`).join('')}
+  </div>`;
+}
+function nextLabel(){
+  const n = nextSet();
+  if (!n) return '<b>마지막 세트까지 끝났어요.</b> 아래 "운동 완료 저장"을 눌러 주세요.';
+  const e = draft.exercises[n.ei], s = n.warm ? e.warm[n.si] : e.sets[n.si];
+  const w = fmtW(s.w);
+  return `다음: <b>${esc(e.name)}</b> ${n.warm ? '웜업' : n.si + 1 + '세트'} · <span class="num">${w ? w + 'kg × ' : ''}${s.r ?? ''}회</span>`;
+}
+function focusNow(){
+  const el = document.querySelector('.setrow.now');
+  if (!el) return;
+  const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({block: 'center', behavior: smooth ? 'smooth' : 'auto'});
+}
+
+function renderCond(p){
+  const W = WEEKS[p.week - 1];
+  const c = cond3(condScore(draft.condition));
+  $('#hdrEyebrow').textContent = `${W.name} · Day ${p.day}`;
+  $('#hdrTitle').textContent = '오늘 컨디션';
+  $('#main').innerHTML = `<div class="condscreen">
+    <button class="linkbtn condback" data-act="view" data-v="home" aria-label="홈으로">‹ 홈</button>
+    <div class="condq"><h2>오늘 컨디션은 어때요?</h2><p class="label">컨디션에 맞춰 오늘 세트 수를 조절할게요</p></div>
+    <div class="condpick">
+      <b class="condlabel" id="condLabel">${esc(COND[c].label)}</b>
+      <span class="label" id="condEffect">${esc(W.deload ? '디로드 주간이라 계획대로 가볍게 진행해요' : COND[c].effect)}</span>
+      <div class="condticks" role="group" aria-label="오늘 컨디션">${COND_PICK.map(n => `<button data-act="condpick" data-v="${n}" aria-pressed="${n === c}">${COND[n].short}</button>`).join('')}</div>
+    </div>
+    <button class="btn primary block" data-act="condgo">운동 시작</button>
+  </div>`;
+}
+function setCondUI(c){
+  const W = WEEKS[position().week - 1];
+  $('#condLabel').textContent = COND[c].label;
+  $('#condEffect').textContent = W.deload ? '디로드 주간이라 계획대로 가볍게 진행해요' : COND[c].effect;
+  document.querySelectorAll('.condticks button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.v === c));
+}
+
+function posPicker(p){
+  return `<div class="row between"><span class="label">운동 ${sessions.length + (p.rest ? 0 : 1)}회차</span>
+    <div class="row">
+      <label class="label" for="pw">주차</label>
+      <select id="pw" data-act="pos" class="btn" style="min-height:44px;padding:0 8px">${WEEKS.map((w, i) => `<option value="${i + 1}" ${p.week === i + 1 ? 'selected' : ''}>${i + 1}</option>`).join('')}</select>
+      <label class="label" for="pd">날</label>
+      <select id="pd" data-act="pos" class="btn" style="min-height:44px;padding:0 8px"><option value="0">자동</option>${Array.from({length: DAYS}, (_, i) => `<option value="${i + 1}" ${program.dayPick?.date === todayKey() && program.dayPick.day === i + 1 ? 'selected' : ''}>오늘 Day ${i + 1}</option>`).join('')}</select>
+    </div></div>`;
+}
+
+function goalExample(pct){
+  const ex = program.days.flat().find(e => e.name && isCompound(e.name));
+  const tail = '단관절 운동은 정한 횟수 그대로예요.';
+  if (!ex) return '다관절 운동이 3–6회 쪽으로 무거워져요. ' + tail;
+  const r = repRange(ex, pct);
+  return `예: ${ex.name} ${ex.repMin}–${ex.repMax}회 → ${r.repMin}–${r.repMax}회. ${tail}`;
+}
+// Common exercises per body part, so adding one is a tap instead of typing. Names are chosen so musclesOf() tags them right.
+const CATALOG = {
+  '가슴': ['바벨 벤치 프레스', '인클라인 덤벨 프레스', '머신 체스트 프레스', '케이블 크로스오버', '펙 덱 플라이', '딥스'],
+  '등': ['랫 풀다운', '풀업', '바벨 로우', '시티드 케이블 로우', '원암 덤벨 로우', '체스트 서포티드 덤벨 로우'],
+  '어깨 앞': ['덤벨 숄더 프레스', '바벨 오버헤드 프레스', '머신 숄더 프레스'],
+  '어깨 옆': ['덤벨 레터럴 레이즈', '케이블 레터럴 레이즈', '리닝 덤벨 레터럴 레이즈'],
+  '어깨 뒤': ['페이스 풀', '머신 리버스 플라이', '벤트오버 리어 델트 레이즈'],
+  '이두': ['바벨 컬', '덤벨 컬', '해머 컬', '인클라인 덤벨 컬'],
+  '삼두': ['케이블 푸시다운', '오버헤드 케이블 익스텐션', '스컬 크러셔', '클로즈 그립 벤치 프레스'],
+  '대퇴사두': ['바벨 스쿼트', '레그 프레스', '핵 스쿼트', '불가리안 스플릿 스쿼트', '레그 익스텐션'],
+  '햄스트링': ['루마니안 데드리프트', '라잉 레그 컬', '시티드 레그 컬'],
+  '둔근': ['힙 쓰러스트', '케이블 글루트 킥백', '힙 어브덕션'],
+  '종아리': ['스탠딩 카프 레이즈', '시티드 카프 레이즈'],
+  '복근': ['케이블 크런치', '행잉 레그 레이즈', '플랭크'],
+};
+let pickMuscle = '';   // '' = 내 운동
+// Defaults for an exercise not used before: multi-joint 6–10 reps +5kg, single-joint 10–15 reps +1kg.
+function exDefaults(name){
+  const own = knownExercises().find(e => keyOf(e.name) === keyOf(name));
+  if (own) return own;
+  return isCompound(name) ? {name, repMin: 6, repMax: 10, sets: 3, inc: 5} : {name, repMin: 10, repMax: 15, sets: 3, inc: 1};
+}
+// Tap-to-add list. The native <datalist> popup doesn't open reliably on phones, so we draw our own.
+function pickList(q, ctx){
+  const act = ctx === 'prog' ? 'addprog' : 'addex', k = keyOf(q);
+  const have = new Set((ctx === 'prog' ? program.days[progDay] : draft?.exercises || []).map(e => keyOf(e.name)));
+  const all = [...knownExercises().map(e => e.name), ...Object.values(CATALOG).flat()];
+  let names = k ? all.filter(n => keyOf(n).includes(k))
+    : pickMuscle ? [...knownExercises().map(e => e.name).filter(n => musclesOf(n)?.p.includes(pickMuscle)), ...CATALOG[pickMuscle]]
+    : knownExercises().map(e => e.name);
+  names = [...new Map(names.map(n => [keyOf(n), n])).values()].filter(n => !have.has(keyOf(n)));
+  if (!names.length) return `<p class="label" style="margin:0">${k ? '목록에 없어요. "추가"를 누르면 이 이름으로 넣어요.' : '고를 운동이 없어요. 위에서 부위를 골라 보세요.'}</p>`;
+  return names.map(n => `<button data-act="${act}" data-v="${esc(n)}">${esc(n)}</button>`).join('');
+}
+function pickerHtml(ctx, summary){
+  const act = ctx === 'prog' ? 'addprog' : 'addex';
+  return `<details class="addex" ${addOpen ? 'open' : ''}><summary>${summary}</summary>
+    <div class="mchips" role="group" aria-label="부위">${['', ...MUSCLES].map(m => `<button data-act="pickm" data-v="${m}" aria-pressed="${pickMuscle === m}">${m || '내 운동'}</button>`).join('')}</div>
+    <div class="picks" id="addPicks">${pickList('', ctx)}</div>
+    <div class="row" style="margin-top:10px"><input id="addName" data-ctx="${ctx}" placeholder="목록에 없으면 이름으로 찾거나 입력" aria-label="운동 이름으로 찾기" class="btn" style="flex:1;min-width:0;text-align:left">
+      <button class="btn" data-act="${act}">추가</button></div>
+  </details>`;
+}
+function renderProgram(){
+  $('#hdrEyebrow').textContent = '전신 무분할 · 주 5회';
+  $('#hdrTitle').textContent = '루틴 편집';
+  const list = program.days[progDay];
+  const others = program.days.map((d, i) => ({i, n: d.length})).filter(x => x.i !== progDay && x.n);
+  $('#main').innerHTML = `
+    <div class="section">
+      <div class="tabs" role="tablist">${program.days.map((d, i) => `<button role="tab" data-act="pday" data-v="${i}" aria-selected="${i === progDay}">Day ${i + 1}<small class="num">${d.length}</small></button>`).join('')}</div>
+      ${list.length ? `<details class="algo" ${pasteOpen ? 'open' : ''} data-k="paste"><summary>Day ${progDay + 1} 루틴을 다른 날에 복사</summary>
+        <div class="row" style="margin-top:6px">${program.days.map((d, i) => i === progDay ? '' : `<button class="btn ${pendingDelete === 'paste' + i ? 'armed' : ''}" data-act="paste" data-v="${i}">${pendingDelete === 'paste' + i ? `Day ${i + 1} 덮어쓰기` : `Day ${i + 1}${d.length ? ` (${d.length})` : ''}`}</button>`).join('')}</div>
+        <p class="label" style="margin:8px 0 0">운동이 있는 날은 한 번 더 눌러야 덮어써요. 복사한 뒤에도 되돌릴 수 있어요.</p></details>` : ''}
+      ${list.length ? '' : `<div class="empty">아직 운동이 없어요.${others.length ? `<div class="row" style="justify-content:center;margin-top:12px">${others.map(o => `<button class="btn" data-act="copy" data-v="${o.i}">Day ${o.i + 1}에서 가져오기</button>`).join('')}</div>` : ''}</div>`}
+      ${list.map((e, i) => `
+        ${i ? `<button class="sslink ${list[i - 1].ss ? 'on' : ''}" data-act="ss" data-i="${i - 1}" aria-pressed="${!!list[i - 1].ss}">${list[i - 1].ss ? '위 운동과 슈퍼세트 · 풀기' : '+ 위 운동과 슈퍼세트로 묶기'}</button>` : ''}
+        <div class="card ed ${(e.ss && i < list.length - 1) || (i && list[i - 1].ss) ? 'linked' : ''}">
+          <input id="pn-${e.id}" value="${esc(e.name)}" data-pf="name" data-i="${i}" aria-label="운동 이름" placeholder="운동 이름">
+          <div class="edact">
+            <button class="icon" data-act="mv" data-i="${i}" data-v="-1" aria-label="위로" ${i ? '' : 'disabled'}>↑</button>
+            <button class="icon" data-act="mv" data-i="${i}" data-v="1" aria-label="아래로" ${i < list.length - 1 ? '' : 'disabled'}>↓</button>
+            <button class="icon ${pendingDelete === 'rm' + e.id ? 'armed' : ''}" data-act="rm" data-i="${i}" data-v="${e.id}" aria-label="${pendingDelete === 'rm' + e.id ? '한 번 더 누르면 삭제' : '삭제'}" style="${pendingDelete === 'rm' + e.id ? '' : 'color:var(--bad)'}">${pendingDelete === 'rm' + e.id ? '삭제' : '✕'}</button>
+          </div>
+          <div class="grid">
+            <label>최소 회<input id="pa-${e.id}" inputmode="numeric" value="${e.repMin}" data-pf="repMin" data-i="${i}"></label>
+            <label>최대 회<input id="pb-${e.id}" inputmode="numeric" value="${e.repMax}" data-pf="repMax" data-i="${i}"></label>
+            <label>기본 세트<input id="pc-${e.id}" inputmode="numeric" value="${e.sets}" data-pf="sets" data-i="${i}"></label>
+            <label>증량 kg<input id="pd-${e.id}" inputmode="decimal" value="${fmtW(e.inc)}" data-pf="inc" data-i="${i}"></label>
+            <label>웜업 0–3<input id="pe-${e.id}" inputmode="numeric" value="${e.warm || 0}" data-pf="warm" data-i="${i}"></label>
+          </div>
+          <div class="mus"><span>부위: ${esc(muscleText(e.name))}${strengthPct() && isCompound(e.name) ? ` · 지금 ${repRange(e).repMin}–${repRange(e).repMax}회` : ''}</span>
+            <select data-pf="muscle" data-i="${i}" aria-label="주동근 직접 고르기"><option value="">부위 자동</option>${MUSCLES.map(m => `<option ${e.muscle === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+        </div>`).join('')}
+      ${pickerHtml('prog', `+ Day ${progDay + 1}에 운동 추가`)}
+      <div class="settings"><h2>모든 Day에 적용</h2>
+        <div class="card goal"><div class="row between"><label class="label" for="strRange">훈련 목적</label><b class="num" id="goalText">${goalText(strengthPct())}</b></div>
+          <input type="range" id="strRange" min="0" max="100" step="10" value="${strengthPct()}" aria-label="스트렝스 비중">
+          <div class="row between label"><span>근비대</span><span>스트렝스</span></div>
+          <p class="label" style="margin:0" id="goalEx">${goalExample(strengthPct())}</p>
+          <button class="btn primary block" data-act="goalapply" id="goalApply" disabled>적용</button>
+        </div>
+        <div class="row between card" style="display:flex"><span class="label">세트 후 휴식 시간</span>
+          <div class="seg" role="group" aria-label="휴식 시간">${[45, 60, 90, 120].map(s => `<button data-act="restsec" data-v="${s}" aria-pressed="${(program.restSec || 60) === s}">${s < 60 ? s + '초' : (s / 60) + '분'}</button>`).join('')}</div>
+        </div>
+        <details class="algo"><summary>주차·날 직접 바꾸기</summary><div style="margin-top:10px">${posPicker(position())}</div>
+          <p class="label" style="margin:8px 0 0">주차는 달력대로 넘어가요. 블록을 다른 주차부터 하거나, 오늘 다른 Day를 하고 싶을 때만 쓰세요.</p></details>
+      </div>
+      <details class="algo">
+        <summary>추천은 이렇게 계산돼요</summary>
+        <ul>
+          <li><b>4주 사이클.</b> 달력을 따라가요. 월~금은 운동일, 주말은 휴식이고 월요일마다 주차가 바뀌어요. 그날 할 Day는 이번 주에 아직 안 한 Day 중 가장 앞 번호예요(쉬면 다음 날로 미뤄져요). 목표 RIR은 3 → 2 → 1로 낮아지고 4주차는 디로드예요.</li>
+          <li><b>무게 단위.</b> 추천 무게(웜업 포함)는 5kg 단위예요. 가장 가까운 5kg으로 반올림하고 딱 중간이면 올려요(57.5 → 60, 56.5 → 55). 증량·감량은 반올림한 무게에서 최소 5kg씩 움직여서, 올렸는데 같은 무게가 나오는 일은 없어요. 증량 단위를 5kg보다 크게 적으면 5kg 배수로 올려 써요(7.5 → 10). 단, 증량 단위가 2.5kg 미만(예: 레터럴 레이즈·컬 1kg)인 가벼운 운동은 그 단위 그대로 추천해요(8kg → 9kg).</li>
+          <li><b>무게와 횟수(이중 점진법).</b> 지난번 모든 세트가 최대 횟수를 목표 RIR 이상 남기고 채웠으면 5kg(가벼운 운동은 증량 단위만큼) 올리고 최소 횟수부터 다시 시작해요. 절반 이상이 최소 횟수에 못 미치면 내리고, 그 사이면 같은 무게로 1회 더 도전해요.</li>
+          <li><b>훈련 목적(근비대·스트렝스 비중).</b> 0~100을 10 단위로 정해요. 스트렝스 비중만큼 다관절 운동(벤치, 스쿼트, 로우, RDL 등)의 횟수 범위가 3–6회 쪽으로 옮겨가요(100이면 3–6회). 단관절 운동은 정한 횟수 그대로예요. 횟수 범위가 바뀌면 지난 기록의 추정 1RM으로 새 범위에 맞는 무게를 다시 계산해요.</li>
+          <li><b>세트 수.</b> 운동마다 남긴 "여유 / 적당 / 버거움"에 따라 다음 세트 수를 ±1 조절해요(기본 −1 ~ +2). 매 사이클 1주차엔 기본 세트로 돌아가요.</li>
+          <li><b>컨디션(지침·보통·최상).</b> 운동 시작 전에 고른 컨디션으로 그날만 조절해요. 지침은 모든 운동에서 1세트 줄이고, 보통은 계획대로, 최상은 첫 운동에 1세트를 더해요. 디로드 주간에는 적용하지 않아요.</li>
+          <li><b>세트별 RIR.</b> 그 주 목표 RIR이 미리 들어가 있어요(흐린 숫자). 실제로 남은 횟수가 달랐을 때만 숫자를 눌러 바꾸면 돼요. 바꾼 칸은 테두리로 표시돼요.</li>
+          <li><b>디로드.</b> 세트 절반, 마지막 정상 주간 무게의 약 90%, RIR 4. 디로드 기록은 다음 사이클 계산에 쓰지 않아요.</li>
+          <li><b>같은 운동이 여러 Day에 있으면</b> 이름이 같은 운동의 기록을 이어서 써요. Day마다 횟수 범위가 다르면 범위가 같은 기록끼리 따로 진행해요.</li>
+          <li><b>웜업.</b> 루틴에서 운동마다 웜업 세트 수(0~3)를 정하면 본 세트 무게의 40~80%로 자동 채워져요. 웜업은 기록과 증량 계산에 들어가지 않고 휴식 타이머도 켜지 않아요. 운동 중 "+ 웜업"으로 한 줄씩 더할 수도 있어요.</li>
+          <li><b>운동 추가.</b> 이름을 치지 않아도 돼요. "내 운동"에는 루틴과 기록에 있는 운동이, 부위를 누르면 그 부위의 대표 운동이 나와요. 처음 쓰는 운동은 다관절이면 6–10회, 단관절이면 10–15회로 시작해요. 루틴에서 Day 전체를 다른 Day에 복사할 수도 있어요.</li>
+          <li><b>운동 중 추가·빼기.</b> 운동 화면에서 "오늘 빼기"와 "오늘만 운동 추가"는 그날 운동에만 적용돼요. 루틴을 바꾸려면 이 탭에서 고치세요.</li>
+          <li><b>부위별 세트(표시만).</b> 운동 이름으로 주동근과 보조근을 붙여서 이번 주(월~일) 저장한 본 세트를 부위별로 세요. 주동근은 1세트, 보조근은 ½세트예요. 웜업과 디로드는 빼요. 추천 계산에는 아직 쓰지 않아요. 자동으로 붙은 부위가 틀리면 루틴 탭에서 주동근을 직접 고르세요.</li>
+          <li><b>휴식 타이머와 슈퍼세트.</b> 세트를 체크하면 휴식 타이머가 시작돼요. 슈퍼세트로 묶인 운동은 같은 번호 세트를 모두 체크해야 타이머가 시작돼요.</li>
+        </ul>
+      </details>
+    </div>`;
+}
+
+function renderHistory(){
+  $('#hdrEyebrow').textContent = `완료 ${sessions.length}회`;
+  $('#hdrTitle').textContent = '운동 기록';
+  const m = $('#main');
+  const names = new Map();
+  for (const s of sessions) for (const e of s.exercises) if (!names.has(e.key)) names.set(e.key, e.name);
+  if (!chartKey || !names.has(chartKey)) chartKey = names.keys().next().value;
+  const y = calMonth.getFullYear(), mo = calMonth.getMonth();
+  const inRange = t => selDate ? dkey(t) === selDate : (new Date(t).getFullYear() === y && new Date(t).getMonth() === mo);
+  const shown = sessions.filter(s => inRange(sTime(s)));
+  const shownRests = rests.filter(r => inRange(r.ts));
+  const listTitle = selDate
+    ? new Date(selDate + 'T00:00').toLocaleDateString('ko-KR', {month: 'long', day: 'numeric', weekday: 'short'})
+    : `${mo + 1}월 기록`;
+  m.innerHTML = `
+    <div class="section">
+      ${restoreBoxHtml()}
+      ${sessions.length ? '' : `<div class="empty">아직 기록이 없어요.<br>운동 탭에서 세트를 체크하고 "운동 완료 저장"을 누르면 달력에 표시돼요.</div>`}
+      ${calendarHtml()}
+      ${blockHtml()}
+      <div class="chart" ${sessions.length ? '' : 'hidden'}>
+        <div class="row between"><span class="label">추정 1RM (무게 × (1 + (횟수+RIR)/30))</span></div>
+        <select id="chartSel" data-act="chart" aria-label="운동 선택">${[...names].map(([k, n]) => `<option value="${esc(k)}" ${k === chartKey ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
+        ${sessions.length ? chartSvg(chartKey) : ''}
+      </div>
+      <div class="row between" ${sessions.length ? '' : 'hidden'}><b>${esc(listTitle)} <span class="label num">${shown.length}회</span></b>${selDate ? '<button class="linkbtn" data-act="calday" data-v="">월 전체 보기</button>' : ''}</div>
+      ${sessions.length && !shown.length && !shownRests.length ? `<div class="empty" style="padding:18px">이 기간엔 기록이 없어요.</div>` : ''}
+      ${shownRests.length ? `<div class="hist">${shownRests.map(r => `<div class="hrow"><div class="row between">
+        <span><b>${esc(new Date(r.ts).toLocaleDateString('ko-KR', {month: 'numeric', day: 'numeric', weekday: 'short'}))}</b> <span class="label">${r.kind === 'extra' ? `운동일에 쉼 · Day ${r.day} 미룸` : `휴식일 · ${r.week}주차`}</span></span>
+        <button class="linkbtn danger ${pendingDelete === r.id ? 'armed' : ''}" data-act="delrest" data-v="${r.id}">${pendingDelete === r.id ? '한 번 더 눌러 삭제' : '삭제'}</button></div></div>`).join('')}</div>` : ''}
+      <div class="hist">${shown.map(s => `
+        <div class="hrow">
+          <div class="row between"><b>${esc(s.date)}</b>
+            <div class="row"><span class="chip ${s.deload ? 'deload' : ''}">${s.week}주차 · Day ${s.day}</span>
+            <button class="linkbtn danger ${pendingDelete === s.id ? 'armed' : ''}" data-act="del" data-v="${s.id}">${pendingDelete === s.id ? '한 번 더 눌러 삭제' : '삭제'}</button></div>
+          </div>
+          ${s.exercises.filter(e => e.sets.length).map(e => `<div class="l"><b>${esc(e.name)}</b> <span class="num">${e.sets.map(t => `${fmtW(t.w)}×${t.r}`).join(' · ')}</span></div>`).join('')}
+          <div class="row between"><span class="label num">${s.startedAt ? new Date(s.startedAt).toLocaleTimeString('ko-KR', {hour: 'numeric', minute: '2-digit'}) + ' – ' : ''}${new Date(s.ts).toLocaleTimeString('ko-KR', {hour: 'numeric', minute: '2-digit'})}</span>
+          <a class="linkbtn" href="${esc(gcalUrl(s))}" target="_blank" rel="noopener">구글 캘린더에 추가 ↗</a></div>
+        </div>`).join('')}</div>
+      ${store.mode === 'local' ? syncCardHtml() : ''}
+      <p class="label" style="text-align:center;margin:4px 0 0">기록은 ${store.mode === 'db' ? '내 Claude 계정' : '이 브라우저'}에 저장돼요.</p>
+    </div>`;
+}
+
+function calendarHtml(){
+  const y = calMonth.getFullYear(), m = calMonth.getMonth();
+  const lead = new Date(y, m, 1).getDay(), n = new Date(y, m + 1, 0).getDate();
+  const byDay = new Map();
+  for (const s of sessions){ const k = dkey(sTime(s)); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(s); }
+  const restDays = new Set(rests.map(r => dkey(r.ts)));
+  const starts = new Set(blocks().map(b => dkey(sTime(b.start))));
+  const today = dkey(Date.now());
+  let cells = ['일','월','화','수','목','금','토'].map(d => `<div class="wd">${d}</div>`).join('');
+  cells += '<div></div>'.repeat(lead);
+  for (let d = 1; d <= n; d++){
+    const k = `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+    const list = byDay.get(k) || [];
+    const cls = [list.length && 'has', list.length && list.every(s => s.deload) && 'dl', !list.length && restDays.has(k) && 'rs', starts.has(k) && 'start', k === today && 'today', k === selDate && 'sel'].filter(Boolean).join(' ');
+    cells += `<button class="${cls}" data-act="calday" data-v="${k}" aria-label="${m + 1}월 ${d}일${list.length ? ', 운동함' : ''}${starts.has(k) ? ', 블록 시작' : ''}"><span class="n">${d}</span><span class="d"></span></button>`;
+  }
+  const count = [...byDay.keys()].filter(k => k.startsWith(`${y}-${String(m + 1).padStart(2, '0')}`)).length;
+  return `<div class="cal">
+    <div class="calhead">
+      <button class="icon" data-act="calmove" data-v="-1" aria-label="이전 달">‹</button>
+      <div style="text-align:center"><b>${y}. ${m + 1}</b><div class="label">운동한 날 ${count}일</div></div>
+      <button class="icon" data-act="calmove" data-v="1" aria-label="다음 달">›</button>
+    </div>
+    <div class="calgrid">${cells}</div>
+    <div class="legend"><span><i style="background:var(--accent)"></i>운동한 날</span><span><i style="background:var(--good)"></i>디로드</span><span><i style="background:var(--muted)"></i>휴식</span><span><i style="box-shadow:inset 0 0 0 1.5px var(--accent)"></i>블록 시작일</span></div>
+  </div>`;
+}
+
+function blockHtml(){
+  const bs = blocks(), p = position();
+  const bp = blockProgress();
+  const cur = bp.workouts > 0 && bs.length ? bs[bs.length - 1] : null;
+  const fmt = s => new Date(sTime(s)).toLocaleDateString('ko-KR', {month: 'numeric', day: 'numeric', weekday: 'short'});
+  const segs = bp.filled.map((c, i) => `<i class="${i % SLOTS >= DAYS ? 'r' : ''} ${c ? 'c' : ''} ${i >= 3 * SLOTS ? 'dl' : ''}"></i>`).join('');
+  const workoutsDone = bp.workouts;
+  const past = bs.slice(0, cur ? -1 : undefined).reverse().slice(0, 4);
+  return `<div class="card">
+    <div class="row between"><b>블록 진행 상황</b><span class="chip num">운동 ${workoutsDone}/20회</span></div>
+    <div class="label">${cur ? `블록 ${bs.length} · ${fmt(cur.start)} 시작 · 다음은 ${WEEKS[p.week - 1].name} ${slotLabel(p.slot)}` : `새 블록 대기 중 · 다음 운동이 블록 ${bs.length + 1}의 시작일이 돼요`}</div>
+    <div class="bprog" aria-hidden="true">${segs}</div>
+    ${past.length ? `<div class="label">${past.map((b, i) => `블록 ${bs.indexOf(b) + 1}: ${fmt(b.start)} – ${fmt(b.list[b.list.length - 1])} (${b.list.length}회)`).join('<br>')}</div>` : ''}
+  </div>`;
+}
+
+/* ---------- rest timer ---------- */
+function maybeRest(ei, si){
+  const g = gOf(draft.exercises[ei], ei);
+  const members = draft.exercises.filter((x, i) => gOf(x, i) === g);
+  const next = members.find(x => x.sets.length > si && !x.sets[si].done);
+  if (!next) { startRest(program.restSec || 60, members.length > 1 ? '슈퍼세트 휴식' : '휴식'); }
+  else toast(`이어서 ${next.name} ${si + 1}세트`);
+}
+function startRest(sec, label){
+  rest = {end: Date.now() + sec * 1000, total: sec * 1000};
+  $('#restLabel').textContent = label + ` · ${sec < 60 ? sec + '초' : sec / 60 + '분'}`;
+  const nx = $('#restNext'); nx.innerHTML = draft ? nextLabel() : ''; nx.hidden = !draft;
+  try { navigator.wakeLock?.request('screen').then(l => wakeLock = l).catch(() => {}); } catch {}
+  clearInterval(restTick); restTick = setInterval(tickRest, 250); tickRest();
+}
+function tickRest(){
+  const el = $('#rest');
+  if (!rest){ el.hidden = true; document.body.classList.remove('resting'); return; }
+  const left = rest.end - Date.now();
+  if (left <= 0){ stopRest(true); return; }
+  el.hidden = false; document.body.classList.add('resting');
+  const s = Math.ceil(left / 1000);
+  $('#restTime').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  $('#restBar').style.width = Math.max(0, Math.min(100, left / rest.total * 100)) + '%';
+}
+function stopRest(finished){
+  rest = null; clearInterval(restTick); tickRest();
+  try { wakeLock?.release(); } catch {} wakeLock = null;
+  if (finished){ beep(); try { navigator.vibrate?.([250, 120, 250]); } catch {} toast('휴식 끝! 다음 세트를 시작하세요.'); }
+}
+function beep(){
+  try {
+    const c = audioCtx; if (!c) return;
+    [0, 0.28, 0.56].forEach(t => {
+      const o = c.createOscillator(), g = c.createGain();
+      o.frequency.value = 880; g.gain.setValueAtTime(0.0001, c.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.35, c.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + t + 0.2);
+      o.connect(g).connect(c.destination); o.start(c.currentTime + t); o.stop(c.currentTime + t + 0.22);
+    });
+  } catch {}
+}
+
+function chartSvg(key){
+  const pts = sessions.slice().reverse().map(s => {
+    const e = s.exercises.find(x => x.key === key);
+    if (!e || !e.sets.length) return null;
+    return {t: s.ts, v: Math.max(...e.sets.map(e1rm)), deload: s.deload, label: s.date};
+  }).filter(p => p && p.v > 0);
+  if (pts.length < 2) return `<div class="empty" style="padding:18px">기록이 2회 이상 쌓이면 추이가 보여요.</div>`;
+  const Wd = 340, H = 150, L = 40, R = 14, T = 14, B = 26;
+  let lo = Math.min(...pts.map(p => p.v)), hi = Math.max(...pts.map(p => p.v));
+  if (hi - lo < 2){ lo -= 1; hi += 1; }
+  const pad = (hi - lo) * 0.12; lo = Math.floor(lo - pad); hi = Math.ceil(hi + pad);
+  const x = i => L + (i / (pts.length - 1)) * (Wd - L - R);
+  const y = v => T + (1 - (v - lo) / (hi - lo)) * (H - T - B);
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p.v).toFixed(1)}`).join(' ');
+  const area = `${path} L${x(pts.length - 1).toFixed(1)},${H - B} L${L},${H - B} Z`;
+  const ticks = [lo, Math.round((lo + hi) / 2), hi];
+  const last = pts[pts.length - 1];
+  return `<svg viewBox="0 0 ${Wd} ${H}" role="img" aria-label="추정 1RM 추이">
+    ${ticks.map(t => `<line x1="${L}" x2="${Wd - R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${y(t) + 4}" text-anchor="end" font-size="10" fill="var(--muted)" font-family="IBM Plex Mono, monospace">${t}</text>`).join('')}
+    <path d="${area}" fill="var(--accent)" fill-opacity=".12"/>
+    <path d="${path}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round"/>
+    ${pts.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.v)}" r="${i === pts.length - 1 ? 4.5 : 2.5}" fill="${p.deload ? 'var(--good)' : 'var(--accent)'}"/>`).join('')}
+    <text x="${x(pts.length - 1)}" y="${y(last.v) - 9}" text-anchor="end" font-size="11" font-weight="600" fill="var(--fg)" font-family="IBM Plex Mono, monospace">${last.v.toFixed(1)}kg</text>
+    <text x="${L}" y="${H - 8}" font-size="10" fill="var(--muted)">${esc(pts[0].label)}</text>
+    <text x="${Wd - R}" y="${H - 8}" text-anchor="end" font-size="10" fill="var(--muted)">${esc(last.label)}</text>
+  </svg>`;
+}
+
+function copyDay(from, to){
+  const before = program.days[to];
+  program.days[to] = program.days[from].map(e => ({...e, id: rid()})); store.saveProgram(); renderProgram();
+  toast(`Day ${from + 1} 루틴을 Day ${to + 1}에 복사했어요.`, () => { program.days[to] = before; store.saveProgram(); if (view === 'program') renderProgram(); });
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', async ev => {
+  const b = ev.target.closest('[data-act]');
+  if (!b || b.tagName === 'SELECT') return;
+  const act = b.dataset.act, ei = +b.dataset.e, si = +b.dataset.s;
+  if (act === 'undo'){ const f = toast._undo; toast._undo = null; $('#toast').hidden = true; if (f){ const ok = await f(); if (ok !== false) toast('되돌렸어요.'); } return; }
+  if (act !== 'finish' && pendingFinish){ pendingFinish = false; if (act === 'finishcancel'){ renderToday(); return; } }
+  if (act !== 'rm' && typeof pendingDelete === 'string' && pendingDelete.startsWith('rm')){ pendingDelete = null; if (view === 'program' && act !== 'view') renderProgram(); }
+  if (act !== 'skiprest' && pendingRest){ pendingRest = false; if (view === 'home' && act !== 'view') renderHome(); }
+  if (act === 'view' || act === 'start'){
+    view = act === 'start' ? 'today' : b.dataset.v; if (act === 'view' && b.dataset.day != null) progDay = +b.dataset.day; pendingDelete = null;
+    render(); window.scrollTo(0, 0);
+    if (view === 'today' && anyDone(draft)) focusNow();   // resuming mid-workout lands on the next set
+    return;
+  }
+  if (act === 'restskip'){ stopRest(false); return; }
+  if (act === 'restplus' && rest){ rest.end += 30000; rest.total = Math.max(rest.total, rest.end - Date.now()); tickRest(); return; }
+  if (act === 'restminus' && rest){ rest.end -= 15000; tickRest(); return; }
+  if ($('#main').disabled) return;
+  if (unsure && DRAFT_ACTS.has(act)){ toast('저장이 확인될 때까지 오늘 세트는 고칠 수 없어요.'); return; }
+  if (act !== 'rmex' && typeof pendingDelete === 'string' && pendingDelete.startsWith('ex')) pendingDelete = null;
+  if (act === 'done'){
+    const s = draft.exercises[ei].sets[si]; s.done = !s.done;
+    if (badSets.size) badSets = setProblems();
+    if (s.done){
+      try { audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume?.(); } catch {}
+      if (!draft.startedAt) draft.startedAt = Date.now();
+      maybeRest(ei, si);
+    }
+    store.saveDraft(); renderToday();
+    if (s.done) focusNow();
+  }
+  else if (act === 'open' || act === 'close'){
+    const k = draft.exercises[ei].key;
+    if (act === 'open') opened.add(k); else opened.delete(k);
+    renderToday();
+  }
+  else if (act === 'restdone' || (act === 'skiprest' && pendingRest)){
+    const p = position(), kind = act === 'restdone' ? 'scheduled' : 'extra';
+    const r = {id: rid(), ts: Date.now(), kind, week: p.week, slot: p.slot, day: p.day};
+    rests.unshift(r); pendingRest = false;
+    await store.addRest(r);
+    toast(kind === 'scheduled' ? '휴식 완료로 기록했어요.' : `오늘은 쉬기로 기록했어요. Day ${p.day}는 다음 날 해요.`);
+    view = 'home'; render(); window.scrollTo(0, 0);
+  }
+  else if (act === 'skiprest'){ pendingRest = true; renderHome(); }
+  else if (act === 'undorest'){ rests = rests.filter(r => r.id !== b.dataset.v); await store.deleteRest(b.dataset.v); toast('쉬기를 취소했어요.'); renderHome(); }
+  else if (act === 'delrest'){
+    const id = b.dataset.v;
+    if (pendingDelete !== id){ arm(id, () => view === 'history' && renderHistory()); return; }
+    pendingDelete = null; const gone = rests.find(r => r.id === id); rests = rests.filter(r => r.id !== id);
+    await store.deleteRest(id); renderHistory();
+    toast('휴식 기록을 삭제했어요.', async () => { rests.push(gone); rests.sort((a, b) => b.ts - a.ts); await store.addRest(gone); if (view === 'history') renderHistory(); });
+  }
+  else if (act === 'ss'){ const e = program.days[progDay][+b.dataset.i]; e.ss = !e.ss; store.saveProgram(); renderProgram(); }
+  else if (act === 'restsec'){ program.restSec = +b.dataset.v; store.saveProgram(); renderProgram(); }
+  else if (act === 'calmove'){ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +b.dataset.v, 1); selDate = null; renderHistory(); }
+  else if (act === 'calday'){ selDate = b.dataset.v && b.dataset.v !== selDate ? b.dataset.v : null; renderHistory(); }
+  else if (act === 'warmdone'){
+    const s = draft.exercises[ei].warm[si]; s.done = !s.done;
+    if (s.done && !draft.startedAt) draft.startedAt = Date.now();
+    store.saveDraft(); renderToday();
+    if (s.done) focusNow();
+  }
+  else if (act === 'addwarm'){
+    const e = draft.exercises[ei], w = e.sets[0]?.w;
+    e.warm = e.warm || [];
+    e.warm.push({w: w ? wSnap(w * 0.5, e.inc) : null, r: 8, done: false}); store.saveDraft(); renderToday();
+  }
+  else if (act === 'rmex'){
+    if (pendingDelete !== 'ex' + ei){ arm('ex' + ei, () => view === 'today' && renderToday()); return; }
+    pendingDelete = null;
+    const [gone] = draft.exercises.splice(ei, 1); store.saveDraft(); renderToday();
+    toast(`오늘 운동에서 ${gone.name}을(를) 뺐어요.`, () => { draft.exercises.splice(ei, 0, gone); store.saveDraft(); if (view === 'today') renderToday(); });
+  }
+  else if (act === 'addex'){
+    const name = (b.dataset.v || $('#addName').value).trim();
+    if (!name){ toast('추가할 운동 이름을 넣어 주세요.'); return; }
+    const exd = exDefaults(name);
+    draft.exercises.push(draftEx(exd, draft.week, draft.condition, draft.exercises.length, 'x' + rid()));
+    store.saveDraft(); renderToday(); toast(`오늘 운동에 ${exd.name}을(를) 추가했어요.`);
+  }
+  else if (act === 'addset'){ const e = draft.exercises[ei]; const l = e.sets[e.sets.length - 1] || {w: null, r: e.repMin, rir: e.targetRir}; e.sets.push({w: l.w, r: l.r, rir: e.targetRir, done: false}); store.saveDraft(); renderToday(); }
+  else if (act === 'delset'){ const e = draft.exercises[ei]; if (e.sets.length > 1){ e.sets.pop(); store.saveDraft(); renderToday(); } }
+  else if (act === 'step'){
+    const e = draft.exercises[ei], s = e.sets[si], v = +b.dataset.v;
+    if (b.dataset.f === 'w'){ const base = s.w ?? e.sets.slice(0, si).reverse().find(x => x.w != null)?.w ?? 0; setW(ei, si, r05(Math.max(0, base + v))); }
+    else s.r = Math.max(0, (s.r ?? 0) + v);
+    store.saveDraft(); renderToday();
+  }
+  else if (act === 'feel'){ draft.exercises[ei].feel = b.dataset.v; store.saveDraft(); renderToday(); }
+  else if (act === 'condpick'){ setCondUI(+b.dataset.v); }
+  else if (act === 'condgo'){
+    const c = +(document.querySelector('.condticks [aria-pressed="true"]')?.dataset.v || 3);
+    draft = buildDraft(c); draft.condSet = true; store.saveDraft();
+    toast(`컨디션 ${COND[c].short} · ${COND[c].effect}`); renderToday(); window.scrollTo(0, 0);
+  }
+  else if (act === 'condredo'){ if (!anyDone(draft)){ draft.condSet = false; renderToday(); window.scrollTo(0, 0); } }
+  else if (act === 'finish'){
+    if (!unsure && !anyDone(draft)){ toast('완료한 세트가 없어요. 세트 옆 ✓를 눌러 주세요.'); return; }
+    if (!unsure){
+      badSets = setProblems();
+      if (badSets.size){
+        pendingFinish = false;
+        const first = [...badSets.keys()][0], [fe, fs] = first.split('-').map(Number);
+        opened.add(draft.exercises[fe].key);
+        renderToday();
+        const f = badSets.get(first);
+        (document.getElementById(`${f.w ? 'w' : 'r'}-${fe}-${fs}`) || $('#setErr'))?.focus();
+        $('#setErr')?.scrollIntoView({block: 'center'});
+        return;
+      }
+    }
+    if (!pendingFinish && !unsure){ pendingFinish = true; renderToday(); $('#confirmBox')?.scrollIntoView({block: 'center'}); return; }
+    await commitFinish();
+  }
+  else if (act === 'pday'){ progDay = +b.dataset.v; renderProgram(); }
+  else if (act === 'goalapply'){ program.strength = +$('#strRange').value; delete program.goal; store.saveProgram(); renderProgram(); toast(`${goalText(program.strength)}로 바꿨어요. 다음 운동부터 적용돼요.`); }
+  else if (act === 'pickm'){ pickMuscle = b.dataset.v; view === 'program' ? renderProgram() : renderToday(); }
+  else if (act === 'addprog'){
+    const name = (b.dataset.v || $('#addName').value).trim();
+    if (!name){ toast('추가할 운동을 골라 주세요.'); return; }
+    const d = exDefaults(name);
+    program.days[progDay].push({...ex(d.name, d.repMin, d.repMax, d.sets, d.inc), warm: d.warm || 0, ...(d.muscle ? {muscle: d.muscle} : {})});
+    store.saveProgram(); renderProgram(); toast(`Day ${progDay + 1}에 ${d.name}을(를) 추가했어요.`);
+  }
+  else if (act === 'rm'){
+    if (pendingDelete !== 'rm' + b.dataset.v){ arm('rm' + b.dataset.v, () => view === 'program' && renderProgram()); return; }
+    pendingDelete = null;
+    const idx = +b.dataset.i, day = progDay, [gone] = program.days[day].splice(idx, 1); store.saveProgram(); renderProgram();
+    toast(`${gone.name || '이름 없는 운동'}을(를) 루틴에서 삭제했어요.`, () => { program.days[day].splice(idx, 0, gone); store.saveProgram(); if (view === 'program') renderProgram(); });
+  }
+  else if (act === 'mv'){ const l = program.days[progDay], i = +b.dataset.i, j = i + +b.dataset.v; [l[i], l[j]] = [l[j], l[i]]; store.saveProgram(); renderProgram(); }
+  else if (act === 'paste'){
+    const to = +b.dataset.v, from = progDay;
+    if (program.days[to].length && pendingDelete !== 'paste' + to){ arm('paste' + to, () => view === 'program' && renderProgram()); return; }
+    pendingDelete = null; copyDay(from, to);
+  }
+  else if (act === 'copy') copyDay(+b.dataset.v, progDay);   // empty Day: pull from another Day
+  else if (act === 'del'){
+    const id = b.dataset.v;
+    if (pendingDelete !== id){ arm(id, () => view === 'history' && renderHistory()); return; }
+    pendingDelete = null; const gone = sessions.find(s => s.id === id); sessions = sessions.filter(s => s.id !== id);
+    await store.deleteSession(id); sync.cancel(id); renderHistory();
+    toast('기록을 삭제했어요.', async () => await restoreSession(gone));
+  }
+  else if (act === 'syncsave') await sync.saveCfg();
+  else if (act === 'retryrestore'){
+    const item = store.pendingRestores.get(b.dataset.v);
+    if (item && await restoreSession(item.s)) toast('되돌렸어요.');
+  }
+  else if (act === 'droprestore'){
+    store.dropRestore(b.dataset.v); render();
+  }
+});
+document.addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'strRange'){   // preview only; saved when 적용 is tapped
+    const v = +t.value, same = v === strengthPct();
+    $('#goalText').textContent = goalText(v) + (same ? '' : ' (미적용)'); $('#goalEx').textContent = goalExample(v);
+    $('#goalApply').disabled = same; $('#goalApply').textContent = same ? '적용' : `${goalText(v)}로 적용`;
+    return;
+  }
+  if (t.id === 'addName'){ $('#addPicks').innerHTML = pickList(t.value, t.dataset.ctx); return; }
+  if (t.dataset.f && draft && !unsure){
+    const s = draft.exercises[+t.dataset.e][t.dataset.k || 'sets'][+t.dataset.s];
+    const v = t.value.trim().replace(',', '.'), old = s[t.dataset.f];
+    s[t.dataset.f] = v === '' ? null : +v;
+    // first set's weight carries to later sets the lifter hasn't touched or finished
+    if (t.dataset.f === 'w' && !t.dataset.k && +t.dataset.s === 0){
+      draft.exercises[+t.dataset.e].sets.forEach((x, j) => {
+        if (j && !x.done && (x.w == null || x.w === old)){ x.w = s.w; const el = document.getElementById(`w-${t.dataset.e}-${j}`); if (el) el.value = fmtW(s.w); }
+      });
+    }
+    if (t.dataset.f === 'rir') t.classList.toggle('diff', s.rir !== draft.exercises[+t.dataset.e].targetRir);
+    store.saveDraft();
+    if (badSets.size && (t.dataset.f === 'w' || t.dataset.f === 'r') && !t.dataset.k){
+      badSets = setProblems();
+      const bk = `${t.dataset.e}-${t.dataset.s}`, b = badSets.get(bk);
+      for (const f of ['w', 'r']){ const el = document.getElementById(`${f}-${bk}`); if (el) b?.[f] ? el.setAttribute('aria-invalid', 'true') : el.removeAttribute('aria-invalid'); }
+      const m = $('#setErr');
+      if (m){ if (badSets.size) m.textContent = `저장하지 않았어요. 표시된 ${badSets.size}세트의 무게(0 이상)와 횟수(1 이상 정수)를 고쳐 주세요.`; else m.remove(); }
+    }
+  } else if (t.dataset.pf){
+    const e = program.days[progDay][+t.dataset.i], f = t.dataset.pf;
+    if (f === 'name') e.name = t.value;
+    else if (f === 'muscle'){ e.muscle = t.value || null; store.saveProgram(); renderProgram(); return; }
+    else if (f === 'warm'){ const v = Math.round(+t.value); if (!isNaN(v) && t.value !== '') e.warm = Math.min(3, Math.max(0, v)); }
+    else { const v = +t.value.replace(',', '.'); if (!isNaN(v) && t.value !== '') e[f] = f === 'inc' ? v : Math.max(1, Math.round(v)); }
+    store.saveProgram();
+  }
+});
+document.addEventListener('change', ev => {
+  const t = ev.target;
+  if (t.dataset.act === 'pos'){ setPosition(+$('#pw').value, +$('#pd').value); if (!position().rest && !anyDone(draft)){ switchDraft(); store.saveDraft(); } const n = position(); toast(`${WEEKS[n.week - 1].name} ${n.day ? 'Day ' + n.day : '휴식'}로 바꿨어요.`); render(); }
+  else if (t.dataset.act === 'chart'){ chartKey = t.value; renderHistory(); }
+  else if (t.dataset.pf === 'name') renderProgram();   // refresh the 부위 line for the new name
+  else if (t.dataset.pf && (t.dataset.pf === 'repMin' || t.dataset.pf === 'repMax')){
+    const e = program.days[progDay][+t.dataset.i];
+    if (e.repMax < e.repMin){ [e.repMin, e.repMax] = [e.repMax, e.repMin]; store.saveProgram(); renderProgram(); }
+  }
+});
+
+document.addEventListener('toggle', ev => {
+  const d = ev.target;
+  if (d.matches?.('details.addex')) addOpen = d.open;
+  if (d.dataset?.k === 'paste') pasteOpen = d.open;
+  if (d.matches?.('details.more')){ if (d.open) menus.add(d.dataset.k); else menus.delete(d.dataset.k); }
+}, true);
+
+/* ---------- Google auto backup (the user's own Apps Script) ---------- */
+// The app hands every save, undo and in-progress workout to the user's Apps Script web app right away.
+// The waiting happens on Google's side: the script uploads 15 min after a save, or 3 h 15 min after the last change of a workout
+// that was never saved (the 3-hour auto finish), so the upload is on time even while this phone app is closed.
+// Unsent events wait in this browser and go out when the app is open and online again.
+// The script address and secret are typed on the phone and kept in this browser only, never in the code.
+const SYNC_CFG = 'rir-coach-sync', SYNC_BOX = 'rir-coach-outbox', SYNC_LOG = 'rir-coach-sync-log', SYNC_CAND = 'rir-coach-sync-cand';
+const UPLOAD_WAIT_MS = 15 * 60 * 1000;
+function sheetRows(list){
+  const rows = [];
+  [...list].sort((a, b) => a.ts - b.ts).forEach(s => {
+    const d = new Date(s.ts), t = `${dkey(s.ts)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    (s.exercises || []).forEach(e => (e.sets || []).forEach((x, i) => rows.push([
+      t, s.week, s.day, s.deload ? 'Y' : '', s.condition ?? '', e.name, i + 1, x.w ?? '', x.r ?? '', x.rir ?? '', `'${e.repMin}-${e.repMax}`, s.id])));
+  });
+  return rows;
+}
+const lsGet = (k, dflt) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? dflt : v; } catch { return dflt; } };
+const lsSet = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const sync = {
+  busy: false, fresh: false, t: null, dt: null,
+  cfg(){ const c = lsGet(SYNC_CFG, null); return c && c.url && c.key ? c : null; },
+  box(){ const b = lsGet(SYNC_BOX, []); return Array.isArray(b) ? b : []; },
+  push(ev){
+    ev.q = rid();
+    // only the newest copy of the workout in progress matters
+    const b = this.box().filter(x => !(ev.type === 'draft' && x.type === 'draft'));
+    b.push(ev); lsSet(SYNC_BOX, b); this.soon();
+  },
+  saved(s, auto){
+    // auto finish: 15 min after the moment it counts as finished (3 h after the last change), even if that was while the app was closed
+    const due = auto ? (s.ts || Date.now()) + AUTO_END_MS + UPLOAD_WAIT_MS : Date.now() + UPLOAD_WAIT_MS;
+    lsSet(SYNC_CAND, null);
+    this.push({type: 'save', s, rows: sheetRows([s]), due});
+  },
+  cancel(id){ this.push({type: 'cancel', id}); },
+  // the workout in progress, so the script can finish it 3 h after the last change if the app stays closed
+  draftNow(){
+    clearTimeout(this.dt); this.dt = null;
+    const ok = draft && !draft.frozen && !unsure && !saving && anyDone(draft) && !setProblems().size;
+    if (!ok){ if (lsGet(SYNC_CAND, null)){ lsSet(SYNC_CAND, null); this.push({type: 'draft', s: null}); } return; }
+    const s = draftRecord(draft);
+    lsSet(SYNC_CAND, s.id);
+    this.push({type: 'draft', s, rows: sheetRows([s]), due: (draft.touchedAt || Date.now()) + AUTO_END_MS + UPLOAD_WAIT_MS});
+  },
+  draftSoon(){ clearTimeout(this.dt); this.dt = setTimeout(() => this.draftNow(), 1500); },
+  soon(){ clearTimeout(this.t); this.t = setTimeout(() => this.send(), 1500); },
+  async send(opts = {}){
+    const c = this.cfg();
+    if (!c || this.busy || store.mode === 'loading') return null;
+    const box = this.box();
+    if (!box.length && this.fresh && !opts.ping) return null;
+    this.busy = true;
+    const sentIds = new Set(box.map(x => x.q));
+    // the full records go along whenever the script's daily snapshot could change; a set check alone sends only the workout in progress
+    const needSnap = !this.fresh || opts.ping || box.some(x => x.type !== 'draft');
+    const events = (needSnap ? [{type: 'snapshot', program, sessions, rests, at: Date.now()}] : []).concat(box.map(({q, ...ev}) => ev));
+    let res = null;
+    try {
+      const r = await fetch(c.url, {method: 'POST', body: JSON.stringify({key: c.key, ping: !!opts.ping, events})});
+      res = await r.json();
+      if (!res || !res.ok) throw Object.assign(new Error(res && res.error || 'bad reply'), {code: res && res.error});
+      lsSet(SYNC_BOX, this.box().filter(x => !sentIds.has(x.q)));   // events added while sending stay for the next round
+      this.fresh = true;
+      lsSet(SYNC_LOG, {ok: Date.now(), waiting: res.waiting || 0, next: res.next || null});
+    } catch (e){
+      console.warn('backup send failed', e);
+      lsSet(SYNC_LOG, {...lsGet(SYNC_LOG, {}), err: e && e.code === 'key' ? '비밀값이 스크립트와 달라요.' : '스크립트에 보내지 못했어요. 인터넷이 되면 다시 보내요.', errAt: Date.now()});
+      res = null;
+    } finally {
+      this.busy = false;
+      const el = $('#syncStat'); if (el) el.textContent = syncStatText();
+    }
+    return res;
+  },
+  async saveCfg(){
+    const url = ($('#syncUrl')?.value || '').trim(), key = ($('#syncKey')?.value || '').trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(url)){ toast('스크립트 웹앱 주소(https://script.google.com/macros/s/…/exec)를 넣어 주세요.'); return; }
+    if (key.length < 8){ toast('비밀값은 8자 이상으로 넣어 주세요.'); return; }
+    lsSet(SYNC_CFG, {url, key}); lsSet(SYNC_LOG, {});
+    this.fresh = false;
+    const res = await this.send({ping: true});
+    toast(res ? `연결됐어요. ${res.sheet ? `시트: ${res.sheet}` : ''}` : (lsGet(SYNC_LOG, {}).err || '연결하지 못했어요.'));
+    if (view === 'history') renderHistory();
+  },
+  start(){
+    this.send();
+    setInterval(() => { if (this.box().length) this.send(); }, 60000);
+    window.addEventListener('online', () => this.send());
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && this.box().length) this.send(); });
+  },
+};
+{ const sd = store.saveDraft; store.saveDraft = function(...a){ const r = sd.apply(this, a); sync.draftSoon(); return r; }; }
+function syncStatText(){
+  if (!sync.cfg()) return '아직 연결 전이에요. 아래 연결 설정에 스크립트 주소와 비밀값을 넣어 주세요.';
+  const L = lsGet(SYNC_LOG, {}), n = sync.box().length, tm = t => new Date(t).toLocaleString('ko-KR', {month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit'});
+  const parts = [];
+  if (n) parts.push(`보낼 내용 ${n}건이 이 폰에 남아 있어요.`);
+  if (L.err && (!L.ok || L.errAt > L.ok)) parts.push(L.err);
+  if (L.ok) parts.push(`마지막으로 보낸 때 ${tm(L.ok)}.` + (L.waiting && L.next ? ` 구글이 ${tm(L.next)}쯤 올려요.` : ''));
+  return parts.join(' ') || '연결됐어요.';
+}
+function syncCardHtml(){
+  const c = lsGet(SYNC_CFG, {}) || {};
+  return `<div class="chart" id="syncCard" style="display:grid;gap:10px">
+    <b>구글 자동 백업</b>
+    <span class="label" id="syncStat" role="status">${esc(syncStatText())}</span>
+    <details ${sync.cfg() ? '' : 'open'}><summary class="label">연결 설정</summary>
+      <div style="display:grid;gap:8px;margin-top:8px">
+        <input id="syncUrl" class="btn" style="text-align:left" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-label="스크립트 웹앱 주소" value="${esc(c.url || '')}">
+        <input id="syncKey" class="btn" style="text-align:left" autocomplete="off" placeholder="비밀값" aria-label="비밀값" value="${esc(c.key || '')}">
+        <button class="btn" data-act="syncsave">저장하고 연결 확인</button>
+      </div>
+    </details>
+    <label class="btn" style="text-align:center">백업 파일에서 기록 가져오기<input type="file" id="importFile" accept="application/json,.json" hidden></label>
+  </div>`;
+}
+// Import a backup file (the daily Drive snapshot, same format as this browser's storage). Records are merged by id;
+// the routine comes from the file only while this browser has no records yet.
+function importBackup(text){
+  let f; try { f = JSON.parse(text); } catch { return '백업 파일을 읽지 못했어요.'; }
+  if (!f || !Array.isArray(f.sessions) || !f.sessions.every(s => s && typeof s.id === 'string' && Array.isArray(s.exercises))) return 'RIR 코치 백업 파일이 아니에요.';
+  if (store.mode !== 'local') return '이 화면에서는 가져올 수 없어요.';
+  const have = new Set(sessions.map(s => s.id)), haveR = new Set(rests.map(r => r.id));
+  const add = f.sessions.filter(s => !have.has(s.id)), addR = (Array.isArray(f.rests) ? f.rests : []).filter(r => r && r.id && !haveR.has(r.id));
+  const prev = {program, sessions, rests};
+  const tookProgram = !sessions.length && f.program && Array.isArray(f.program.days);
+  if (tookProgram) program = structuredClone(f.program);
+  sessions = [...sessions, ...add].sort((a, b) => b.ts - a.ts);
+  rests = [...rests, ...addR].sort((a, b) => b.ts - a.ts);
+  if (!store.writeLocal()){ ({program, sessions, rests} = prev); return '저장 공간이 부족해서 가져오지 못했어요.'; }
+  if (tookProgram) migrateCycle();
+  sync.fresh = false; sync.soon();
+  return `기록 ${add.length}개${addR.length ? `, 휴식 ${addR.length}개` : ''}를 가져왔어요.${tookProgram ? ' 루틴도 백업 파일 것으로 맞췄어요.' : ''}`;
+}
+document.addEventListener('change', ev => {
+  if (ev.target.id !== 'importFile') return;
+  const file = ev.target.files && ev.target.files[0];
+  if (!file) return;
+  const rd = new FileReader();   // FileReader also works on older phone browsers
+  rd.onload = () => { const msg = importBackup(String(rd.result || '')); ev.target.value = ''; render(); toast(msg); };
+  rd.onerror = () => { ev.target.value = ''; toast('백업 파일을 읽지 못했어요.'); };
+  rd.readAsText(file);
+});
+
+/* ---------- boot ---------- */
+document.documentElement.lang = 'ko';
+render();
+store.onConfirm = id => { if (unsure && unsure.id === id && !saving) saved(unsure, draft); };
+store.onRestore = async id => {
+  if (restoring) return;
+  const item = store.pendingRestores.get(id);
+  if (!item || store.tomb.has(id)) return;
+  restoring = true;
+  try {
+    await store.restoreSessionWrite(item.s);
+    restoring = false;
+    finishRestore(item.s);
+  } catch (e){
+    restoring = false;
+    const isTimeout = e && e.code === 'timeout';
+    store.keepRestore(item.s, isTimeout ? 'timeout' : 'failed',
+      isTimeout ? '복구 저장 응답이 없어 확인하지 못했어요. 잠시 후 다시 시도해 주세요.'
+        : '기록을 다시 저장하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    render();
+  }
+};
+store.onRestoreWrite = id => {
+  if (restoring) return;
+  const item = store.pendingRestores.get(id);
+  if (!item || store.tomb.has(id)) return;
+  finishRestore(item.s);
+};
+store.init().then(() => {
+  migrateCycle();
+  unsure = (draft && draft.frozen) || null;   // a save from before the reload never got its answer
+  if (unsure) saveError = unsureMsg();
+  $('#main').disabled = false; autoFinish(true); render();   // auto finish first: render()/ensureDraft must not replace an old unsaved draft
+  sync.start();
+});
+setInterval(autoFinish, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) autoFinish(); });
+})();
+</script>
+
+</body></html>
